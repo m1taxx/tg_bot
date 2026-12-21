@@ -1,0 +1,262 @@
+import { api, tasks } from 'sdk';
+import {
+  ensureUser,
+  getUserById,
+  listVipChats,
+  addVipChat,
+  removeVipChat,
+  getDeletionStats,
+  grantProDays,
+  formatDateShort,
+} from '../lib/db_helpers.js';
+import { detectLang, t } from '../lib/i18n.js';
+import { escapeHtml } from '../lib/format.js';
+import { BOT_CONFIG } from '../lib/config.js';
+import {
+  buildOnboardingKeyboard,
+  buildMainKeyboard,
+  buildProText,
+  buildProKeyboard,
+  buildSettingsKeyboard,
+  buildStatsText,
+  buildStatsKeyboard,
+  buildStatusText,
+} from '../lib/ui.js';
+
+export default async function (message) {
+  if (!message || !message.chat?.id || !message.from?.id) return;
+
+  // Ignore non-private chats for bot commands/payments
+  if (message.chat.type && message.chat.type !== 'private') return;
+
+  const detectedLang = detectLang(message.from.language_code);
+
+  // Handle completed Telegram Stars payment
+  if (message.successful_payment) {
+    const payment = message.successful_payment;
+    const [planId, targetUserIdRaw] = String(payment.invoice_payload || '').split(':');
+    const plan = BOT_CONFIG.plans[planId];
+    if (!plan || payment.currency !== 'XTR') return;
+
+    const targetUserId = Number(targetUserIdRaw) || message.from.id;
+    const user =
+      (await getUserById(targetUserId)) ||
+      (await ensureUser({
+        userId: targetUserId,
+        userChatId: message.chat.id,
+        lang: detectedLang,
+      }));
+    const updated = await grantProDays(user.userId, plan.days);
+    const strings = t((updated || user).lang);
+    await api.sendMessage({
+      chat_id: message.chat.id,
+      text: strings.payment_success(plan.days, formatDateShort((updated || user).subscriptionUntil)),
+      parse_mode: 'HTML',
+      reply_markup: buildMainKeyboard(strings),
+    });
+    return;
+  }
+
+  const text = (message.text || '').trim();
+  if (!text.startsWith('/')) return;
+
+  const [rawCmd, ...args] = text.split(/\s+/);
+  const cmd = rawCmd.split('@')[0].toLowerCase();
+
+  // Parse optional referral deep-link: /start ref_<user_id>
+  let referredBy = null;
+  if (cmd === '/start' && args[0] && args[0].startsWith('ref_')) {
+    const parsed = Number(args[0].slice(4));
+    if (Number.isInteger(parsed) && parsed > 0) {
+      referredBy = parsed;
+    }
+  }
+
+  const user =
+    (await getUserById(message.from.id)) ||
+    (await ensureUser({
+      userId: message.from.id,
+      userChatId: message.chat.id,
+      lang: detectedLang,
+      referredBy,
+    }));
+
+  const strings = t(user.lang);
+
+  if (cmd === '/start') {
+    const name = escapeHtml(message.from.first_name || strings.unknown_user);
+    const isConnected = Boolean(user.isEnabled && user.businessConnectionId);
+    await api.sendMessage({
+      chat_id: message.chat.id,
+      text: strings.welcome(name, BOT_CONFIG.username),
+      parse_mode: 'HTML',
+      reply_markup: isConnected
+        ? buildMainKeyboard(strings)
+        : buildOnboardingKeyboard(strings, user.userId),
+    });
+
+    // Schedule a 1-minute onboarding reminder if the user hasn't connected yet.
+    if (!isConnected && !user.nudgeSent) {
+      await tasks
+        .enqueue(
+          'onboarding_nudge',
+          { userId: user.userId },
+          { delay: BOT_CONFIG.nudgeDelaySeconds }
+        )
+        .catch((err) => {
+          console.warn('enqueue onboarding_nudge failed:', err?.description || err?.message || err);
+        });
+    }
+    return;
+  }
+
+  if (cmd === '/pro' || cmd === '/premium' || cmd === '/buy') {
+    await api.sendMessage({
+      chat_id: message.chat.id,
+      text: buildProText(user, strings),
+      parse_mode: 'HTML',
+      reply_markup: buildProKeyboard(strings),
+    });
+    return;
+  }
+
+  if (cmd === '/ref') {
+    const refLink = `https://t.me/${BOT_CONFIG.username}?start=ref_${user.userId}`;
+    await api.sendMessage({
+      chat_id: message.chat.id,
+      text: strings.ref_page(refLink, BOT_CONFIG.referralBonusDays),
+      parse_mode: 'HTML',
+      reply_markup: buildMainKeyboard(strings),
+    });
+    return;
+  }
+
+  if (cmd === '/status') {
+    const vips = await listVipChats(user.userId);
+    await api.sendMessage({
+      chat_id: message.chat.id,
+      text: buildStatusText(user, vips.length, strings),
+      parse_mode: 'HTML',
+      reply_markup: buildMainKeyboard(strings),
+    });
+    return;
+  }
+
+  if (cmd === '/stats') {
+    const days = args[0] === '30' || args[0] === 'month' ? 30 : 7;
+    const stats = await getDeletionStats(user.userId, days);
+    await api.sendMessage({
+      chat_id: message.chat.id,
+      text: buildStatsText(stats, days, strings),
+      parse_mode: 'HTML',
+      reply_markup: buildStatsKeyboard(strings),
+    });
+    return;
+  }
+
+  if (cmd === '/vip') {
+    const sub = (args[0] || '').toLowerCase();
+
+    if (sub === 'add') {
+      const chatId = Number(args[1]);
+      if (!Number.isInteger(chatId) || chatId === 0) {
+        await api.sendMessage({
+          chat_id: message.chat.id,
+          text: strings.vip_bad_id,
+          parse_mode: 'HTML',
+        });
+        return;
+      }
+      const label = args.slice(2).join(' ').trim() || null;
+      await addVipChat(user.userId, chatId, label);
+      await api.sendMessage({
+        chat_id: message.chat.id,
+        text: strings.vip_added(chatId),
+        parse_mode: 'HTML',
+      });
+      return;
+    }
+
+    if (sub === 'del' || sub === 'remove') {
+      const chatId = Number(args[1]);
+      if (!Number.isInteger(chatId) || chatId === 0) {
+        await api.sendMessage({
+          chat_id: message.chat.id,
+          text: strings.vip_bad_id,
+          parse_mode: 'HTML',
+        });
+        return;
+      }
+      await removeVipChat(user.userId, chatId);
+      await api.sendMessage({
+        chat_id: message.chat.id,
+        text: strings.vip_removed(chatId),
+        parse_mode: 'HTML',
+      });
+      return;
+    }
+
+    const vips = await listVipChats(user.userId);
+    if (vips.length === 0) {
+      await api.sendMessage({
+        chat_id: message.chat.id,
+        text: `${strings.vip_list_empty}\n\n${strings.vip_help}`,
+        parse_mode: 'HTML',
+      });
+      return;
+    }
+    const listText = vips
+      .map((v) => `• <code>${v.chatId}</code>${v.label ? ` — ${escapeHtml(v.label)}` : ''}`)
+      .join('\n');
+    await api.sendMessage({
+      chat_id: message.chat.id,
+      text: `${strings.vip_list_title}\n${listText}\n\n${strings.vip_help}`,
+      parse_mode: 'HTML',
+    });
+    return;
+  }
+
+  if (cmd === '/settings') {
+    await api.sendMessage({
+      chat_id: message.chat.id,
+      text: strings.settings_title,
+      parse_mode: 'HTML',
+      reply_markup: buildSettingsKeyboard(user, strings),
+    });
+    return;
+  }
+
+  if (cmd === '/lang') {
+    await api.sendMessage({
+      chat_id: message.chat.id,
+      text: strings.lang_prompt,
+      parse_mode: 'HTML',
+      reply_markup: {
+        inline_keyboard: [
+          [
+            { text: '🇷🇺 Русский', callback_data: 'lang:ru' },
+            { text: '🇺🇦 Українська', callback_data: 'lang:ua' },
+            { text: '🇬🇧 English', callback_data: 'lang:en' },
+          ],
+        ],
+      },
+    });
+    return;
+  }
+
+  if (cmd === '/delete_my_data') {
+    await api.sendMessage({
+      chat_id: message.chat.id,
+      text: strings.delete_ask,
+      parse_mode: 'HTML',
+      reply_markup: {
+        inline_keyboard: [
+          [
+            { text: strings.btn_delete_confirm, callback_data: 'del:confirm' },
+            { text: strings.btn_cancel, callback_data: 'del:cancel' },
+          ],
+        ],
+      },
+    });
+  }
+}

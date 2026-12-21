@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Попался — Архив</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      /* Authentic Telegram Dark + Neutral Slate + Telegram Blue */
+      --bg: #0f0f10;
+      --bg-elevated: #1c1c1e;
+      --card: rgba(34, 36, 40, 0.72);
+      --card-solid: #1c1d20;
+      --card-hover: rgba(46, 49, 55, 0.82);
+      --glass-bg: rgba(36, 38, 43, 0.56);
+      --glass-strong: rgba(28, 30, 35, 0.74);
+      --glass-border: rgba(255, 255, 255, 0.11);
+      --glass-specular: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+      --divider: rgba(255, 255, 255, 0.07);
+
+      --text: #ffffff;
+      --text-secondary: #8e949e;
+      --text-tertiary: #636871;
+
+      --tg-blue: #3390ec;
+      --tg-blue-bright: #4da3ff;
+      --tg-blue-soft: rgba(51, 144, 236, 0.16);
+      --tg-red: #ff5b5b;
+      --tg-red-soft: rgba(255, 91, 91, 0.14);
+      --tg-amber: #f5a623;
+      --tg-amber-soft: rgba(245, 166, 35, 0.14);
+      --tg-green: #34c759;
+      --tg-green-soft: rgba(52, 199, 89, 0.14);
+
+      --radius-lg: 20px;
+      --radius-md: 16px;
+      --radius-pill: 999px;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    body {
+      background:
+        radial-gradient(120% 55% at 50% -10%, rgba(51, 144, 236, 0.11), transparent 62%),
+        radial-gradient(80% 40% at 85% 15%, rgba(142, 160, 185, 0.07), transparent 60%),
+        var(--bg);
+      padding: 12px 16px 104px;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    /* Liquid Glass helper */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(26px) saturate(180%);
+      -webkit-backdrop-filter: blur(26px) saturate(180%);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-specular), 0 8px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Top bar — inspired by Telegram Wallet / Walt */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .avatar-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(160deg, #4b5563, #272b33);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      flex-shrink: 0;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--tg-blue-bright);
+      box-shadow: 0 0 8px rgba(77, 163, 255, 0.8);
+    }
+
+    .status-dot.off {
+      background: var(--text-tertiary);
+      box-shadow: none;
+    }
+
+    .icon-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--text);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease;
+    }
+
+    .icon-circle:active { transform: scale(0.94); }
+
+    /* Hero stat section */
+    .hero {
+      text-align: center;
+      padding: 6px 0 22px;
+    }
+
+    .hero-label {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .hero-value {
+      font-size: 44px;
+      line-height: 1.08;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .hero-sub {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Demo notice */
+    .notice {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-lg);
+      margin-bottom: 14px;
+      font-size: 13px;
+      line-height: 1.35;
+      color: #d7dde6;
+    }
+
+    .notice-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--tg-blue-soft);
+      color: var(--tg-blue-bright);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    /* 4-button action grid (Walt style) */
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .action-tile {
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(34, 37, 43, 0.68);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-md);
+      padding: 12px 6px 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      color: var(--tg-blue-bright);
+      font-family: var(--font);
+      transition: background 0.15s ease, transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .action-tile:active { transform: scale(0.96); }
+
+    .action-tile.active {
+      background: rgba(51, 144, 236, 0.18);
+      border-color: rgba(77, 163, 255, 0.45);
+      color: #ffffff;
+    }
+
+    .action-ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: rgba(51, 144, 236, 0.16);
+      color: var(--tg-blue-bright);
+    }
+
+    .action-tile.active .action-ico {
+      background: var(--tg-blue);
+      color: #ffffff;
+    }
+
+    .action-label {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+    }
+
+    /* Search field */
+    .search-box {
+      position: relative;
+      margin-bottom: 16px;
+    }
+
+    .search-box svg {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-tertiary);
+      pointer-events: none;
+    }
+
+    .search-box input {
+      width: 100%;
+      height: 40px;
+      padding: 0 14px 0 38px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(34, 36, 41, 0.72);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-box input::placeholder { color: var(--text-tertiary); }
+    .search-box input:focus { border-color: rgba(51, 144, 236, 0.55); }
+
+    /* Section header */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+      margin: 18px 0 8px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--text);
+    }
+
+    .section-meta {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Grouped iOS / Telegram list container */
+    .group {
+      background: var(--card-solid);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .row:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      left: 62px;
+      right: 14px;
+      bottom: 0;
+      height: 1px;
+      background: var(--divider);
+    }
+
+    .row:active { background: rgba(255, 255, 255, 0.04); }
+
+    .row-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+      font-weight: 600;
+      flex-shrink: 0;
+      color: #fff;
+      background: #2c313a;
+    }
+
+    .row-avatar.del { background: var(--tg-red-soft); color: var(--tg-red); }
+    .row-avatar.edit { background: var(--tg-amber-soft); color: var(--tg-amber); }
+    .row-avatar.media { background: var(--tg-blue-soft); color: var(--tg-blue-bright); }
+    .row-avatar.rank { background: rgba(255, 255, 255, 0.07); color: var(--text); font-variant-numeric: tabular-nums; }
+
+    .row-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .row-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .row-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .row-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--tg-blue-soft);
+      color: var(--tg-blue-bright);
+      flex-shrink: 0;
+    }
+
+    .row-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .row-right {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .row-val {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .row-val.del { color: var(--tg-red); }
+    .row-val.edit { color: var(--tg-amber); }
+    .row-val.blue { color: var(--tg-blue-bright); }
+
+    .row-time {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Info banner card */
+    .tip-card {
+      background: var(--card-solid);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      margin-top: 12px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: #c8ced8;
+    }
+
+    .tip-card b { color: #fff; font-weight: 600; }
+
+    .tip-card code {
+      background: rgba(51, 144, 236, 0.16);
+      color: var(--tg-blue-bright);
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-family: var(--font);
+      font-weight: 600;
+    }
+
+    /* Pro subscription card */
+    .pro-hero {
+      background:
+        radial-gradient(120% 90% at 90% 0%, rgba(51, 144, 236, 0.28), transparent 55%),
+        var(--card-solid);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 22px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+
+    .pro-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--tg-blue-bright);
+      background: var(--tg-blue-soft);
+      padding: 4px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .pro-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+
+    .pro-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .plans {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 16px 0 14px;
+    }
+
+    .plan {
+      border-radius: 16px;
+      padding: 13px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      font-family: var(--font);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .plan.selected {
+      background: rgba(51, 144, 236, 0.16);
+      border-color: var(--tg-blue);
+    }
+
+    .plan-price {
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .plan-term {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .primary-btn {
+      width: 100%;
+      height: 48px;
+      border: none;
+      border-radius: 14px;
+      background: var(--tg-blue);
+      color: #fff;
+      font-family: var(--font);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+
+    .primary-btn:active {
+      opacity: 0.9;
+      transform: scale(0.985);
+    }
+
+    /* Native iOS / Telegram switch */
+    .switch {
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(120, 120, 128, 0.36);
+      position: relative;
+      flex-shrink: 0;
+      transition: background 0.18s ease;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      top: 2px;
+      left: 2px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+      transition: transform 0.18s ease;
+    }
+
+    .switch.on { background: var(--tg-blue); }
+    .switch.on::after { transform: translateX(20px); }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Floating Liquid Glass Bottom Pill Bar (Walt / iOS 26 style) */
+    .bottom-bar-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+      padding: 0 16px;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    .bottom-bar {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 408px;
+      height: 62px;
+      padding: 5px;
+      border-radius: var(--radius-pill);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: rgba(28, 30, 34, 0.62);
+      backdrop-filter: blur(32px) saturate(190%);
+      -webkit-backdrop-filter: blur(32px) saturate(190%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+        0 14px 38px rgba(0, 0, 0, 0.48);
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      border-radius: var(--radius-pill);
+      color: #c5cbd4;
+      font-family: var(--font);
+      font-size: 10.5px;
+      font-weight: 500;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .nav-btn.active {
+      background: rgba(255, 255, 255, 0.11);
+      color: var(--tg-blue-bright);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+
+    /* Bottom sheet modal */
+    .backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.56);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 60;
+    }
+
+    .backdrop.open { display: flex; }
+
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      background: rgba(26, 28, 32, 0.92);
+      backdrop-filter: blur(30px) saturate(180%);
+      -webkit-backdrop-filter: blur(30px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-bottom: none;
+      border-radius: 26px 26px 0 0;
+      padding: 10px 18px max(24px, env(safe-area-inset-bottom));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 -10px 40px rgba(0, 0, 0, 0.5);
+    }
+
+    .grabber {
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.22);
+      margin: 0 auto 14px;
+    }
+
+    .sheet-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      letter-spacing: -0.02em;
+    }
+
+    .sheet-kv {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--divider);
+      font-size: 14px;
+    }
+
+    .sheet-kv span:first-child { color: var(--text-secondary); }
+
+    .sheet-msg {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      font-size: 14.5px;
+      line-height: 1.48;
+      color: #f0f3f8;
+    }
+
+    .secondary-btn {
+      margin-top: 14px;
+      width: 100%;
+      height: 46px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .empty {
+      padding: 32px 16px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="avatar-btn" id="userInitial">П</div>
+      <div class="topbar-right">
+        <div class="status-chip glass">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Подключён</span>
+        </div>
+        <button class="icon-circle glass" id="openSettingsQuick" aria-label="Настройки">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- VIEW: ARCHIVE -->
+    <section class="view active" id="view-archive">
+      <div class="hero">
+        <div class="hero-label">Перехвачено за 7 дней</div>
+        <div class="hero-value" id="heroTotal">14</div>
+        <div class="hero-sub" id="heroSub">Среднее время сомнений: 18 сек • Пик: 21:00 UTC</div>
+      </div>
+
+      <div class="notice glass" id="demoBanner">
+        <div class="notice-icon">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+        </div>
+        <div>Режим предпросмотра: показаны примеры записей. Внутри Telegram подтянутся реальные сообщения.</div>
+      </div>
+
+      <!-- 4-tile Liquid Glass filter bar -->
+      <div class="action-grid" id="filterTabs">
+        <button class="action-tile active" data-filter="all">
+          <span class="action-ico">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="3"></rect><line x1="7" y1="9" x2="17" y2="9"></line><line x1="7" y1="13" x2="13" y2="13"></line>
+            </svg>
+          </span>
+          <span class="action-label">Все</span>
+        </button>
+        <button class="action-tile" data-filter="deleted">
+          <span class="action-ico">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6M14 11v6"></path>
+            </svg>
+          </span>
+          <span class="action-label">Удалено</span>
+        </button>
+        <button class="action-tile" data-filter="edited">
+          <span class="action-ico">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+            </svg>
+          </span>
+          <span class="action-label">Правки</span>
+        </button>
+        <button class="action-tile" data-filter="media">
+          <span class="action-ico">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+          </span>
+          <span class="action-label">Медиа</span>
+        </button>
+      </div>
+
+      <div class="search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="searchInput" placeholder="Поиск по имени, тексту или ID" />
+      </div>
+
+      <div class="section-head">
+        <span class="section-title">Последние события</span>
+        <span class="section-meta" id="listCount">4 записи</span>
+      </div>
+      <div class="group" id="archiveList"></div>
+    </section>
+
+    <!-- VIEW: STATS -->
+    <section class="view" id="view-stats">
+      <div class="hero">
+        <div class="hero-label">Среднее время сомнений</div>
+        <div class="hero-value" id="statsAvgHero">18 с</div>
+        <div class="hero-sub" id="statsPeakSub">Пик удалений в 21:00–22:00 UTC</div>
+      </div>
+
+      <div class="section-head">
+        <span class="section-title">Топ по удалениям</span>
+        <span class="section-meta">7 дней</span>
+      </div>
+      <div class="group" id="topDeleters"></div>
+
+      <div class="tip-card">
+        <b>Как сохранить исчезающее фото или видео</b><br />
+        1. Не открывай файл.<br />
+        2. На телефоне смахни сообщение влево («Ответить»).<br />
+        3. Отправь любой ответ — хватит точки <code>.</code><br />
+        Бот сразу заберёт медиа и пришлёт его тебе в личный чат.
+      </div>
+    </section>
+
+    <!-- VIEW: PRO -->
+    <section class="view" id="view-pro">
+      <div class="pro-hero">
+        <span class="pro-badge" id="proBadge">Telegram Stars</span>
+        <div class="pro-title">Попался Pro</div>
+        <div class="pro-desc" id="proDesc">Хранение истории до 365 дней, приоритетные уведомления и расширенный мониторинг чатов.</div>
+
+        <div class="plans">
+          <button class="plan selected" data-plan="pro_6m">
+            <div class="plan-price">449 Stars</div>
+            <div class="plan-term">6 месяцев · −42%</div>
+          </button>
+          <button class="plan" data-plan="pro_1m">
+            <div class="plan-price">129 Stars</div>
+            <div class="plan-term">1 месяц</div>
+          </button>
+        </div>
+
+        <button class="primary-btn" id="proBtn">Подключить через Telegram Stars</button>
+      </div>
+
+      <div class="section-head">
+        <span class="section-title">Что входит</span>
+      </div>
+      <div class="group">
+        <div class="row" style="cursor:default">
+          <div class="row-avatar media">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+          </div>
+          <div class="row-body">
+            <div class="row-title">Хранение архива до 365 дней</div>
+            <div class="row-sub">Вместо 30 дней на бесплатном тарифе</div>
+          </div>
+        </div>
+        <div class="row" style="cursor:default">
+          <div class="row-avatar media">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><polyline points="17 11 19 13 23 9"></polyline></svg>
+          </div>
+          <div class="row-body">
+            <div class="row-title">Монитор профиля</div>
+            <div class="row-sub">Смена имени и @username собеседника</div>
+          </div>
+        </div>
+        <div class="row" style="cursor:default">
+          <div class="row-avatar media">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+          </div>
+          <div class="row-body">
+            <div class="row-title">Алерт массового удаления</div>
+            <div class="row-sub">Уведомление, если снесли 5+ сообщений подряд</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: SETTINGS -->
+    <section class="view" id="view-settings">
+      <div class="section-head" style="margin-top:4px">
+        <span class="section-title">Уведомления</span>
+      </div>
+      <div class="group" id="settingsList">
+        <div class="row" data-toggle="deleted">
+          <div class="row-body">
+            <div class="row-title">Удалённые сообщения</div>
+            <div class="row-sub">Текст, фото, видео, голосовые и кружки</div>
+          </div>
+          <div class="switch on"></div>
+        </div>
+        <div class="row" data-toggle="edited">
+          <div class="row-body">
+            <div class="row-title">Изменённые сообщения</div>
+            <div class="row-sub">Умный diff без мелких опечаток</div>
+          </div>
+          <div class="switch on"></div>
+        </div>
+        <div class="row" data-toggle="bulk">
+          <div class="row-body">
+            <div class="row-title">Массовое удаление</div>
+            <div class="row-sub">Если удалено 5+ сообщений подряд</div>
+          </div>
+          <div class="switch on"></div>
+        </div>
+        <div class="row" data-toggle="profile">
+          <div class="row-body">
+            <div class="row-top">
+              <span class="row-title">Монитор профиля</span>
+              <span class="row-tag">PRO</span>
+            </div>
+            <div class="row-sub">Смена имени и @username</div>
+          </div>
+          <div class="switch"></div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <span class="section-title">Приватность</span>
+      </div>
+      <div class="group">
+        <div class="row" id="wipeDemo">
+          <div class="row-body">
+            <div class="row-title" style="color: var(--tg-red)">Удалить все мои данные</div>
+            <div class="row-sub">Доступно в боте командой /delete_my_data</div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#636871" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Floating Liquid Glass Pill Navigation -->
+  <div class="bottom-bar-wrap">
+    <nav class="bottom-bar">
+      <button class="nav-btn active" data-view="archive">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="3"></rect><line x1="8" y1="10" x2="16" y2="10"></line><line x1="8" y1="14" x2="13" y2="14"></line>
+        </svg>
+        <span>Архив</span>
+      </button>
+      <button class="nav-btn" data-view="stats">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line>
+        </svg>
+        <span>Стата</span>
+      </button>
+      <button class="nav-btn" data-view="pro">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        </svg>
+        <span>Pro</span>
+      </button>
+      <button class="nav-btn" data-view="settings">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line>
+        </svg>
+        <span>Ещё</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Bottom Sheet Dossier -->
+  <div class="backdrop" id="modalBackdrop">
+    <div class="sheet">
+      <div class="grabber"></div>
+      <div class="sheet-title" id="modalTitle">Досье</div>
+      <div id="modalBody"></div>
+      <button class="secondary-btn" id="modalClose">Готово</button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor?.('#0f0f10');
+      tg.setBackgroundColor?.('#0f0f10');
+      const initName = tg.initDataUnsafe?.user?.first_name;
+      if (initName) {
+        document.getElementById('userInitial').textContent = initName.slice(0, 1).toUpperCase();
+      }
+    }
+
+    const DEMO_ITEMS = [
+      {
+        id: 1, chatId: 4029182, senderName: 'Лера',
+        text: 'Я всё ещё думаю о тебе… забудь, что написала',
+        mediaType: null, timestamp: Math.floor(Date.now() / 1000) - 920,
+        deletedAt: Math.floor(Date.now() / 1000) - 912, isDeleted: true,
+        editedCount: 0, isVip: true, lifetimeSec: 8
+      },
+      {
+        id: 2, chatId: 8832191, senderName: 'Артём (@artem_dev)',
+        text: 'Встречаемся в 19:30 у центрального входа',
+        mediaType: null, timestamp: Math.floor(Date.now() / 1000) - 3400,
+        deletedAt: null, isDeleted: false,
+        editedCount: 2, isVip: false, lifetimeSec: null
+      },
+      {
+        id: 3, chatId: 5510293, senderName: 'Катя',
+        text: 'Фото с таймером',
+        mediaType: 'photo', timestamp: Math.floor(Date.now() / 1000) - 7200,
+        deletedAt: Math.floor(Date.now() / 1000) - 7181, isDeleted: true,
+        editedCount: 0, isVip: false, lifetimeSec: 19
+      },
+      {
+        id: 4, chatId: 4029182, senderName: 'Лера',
+        text: '',
+        mediaType: 'voice', timestamp: Math.floor(Date.now() / 1000) - 10800,
+        deletedAt: Math.floor(Date.now() / 1000) - 10762, isDeleted: true,
+        editedCount: 0, isVip: true, lifetimeSec: 38
+      }
+    ];
+
+    const DEMO_STATS = {
+      total: 14,
+      avgLifetimeSec: 18,
+      peakHourUtc: 21,
+      topSenders: [
+        { name: 'Лера', count: 7 },
+        { name: 'Катя', count: 4 },
+        { name: 'Артём (@artem_dev)', count: 3 }
+      ]
+    };
+
+    const MEDIA_LABEL = {
+      photo: 'Фото',
+      video: 'Видео',
+      voice: 'Голосовое',
+      video_note: 'Кружок',
+      audio: 'Аудио',
+      document: 'Файл',
+      sticker: 'Стикер',
+      animation: 'GIF'
+    };
+
+    let currentFilter = 'all';
+    let allItems = [];
+    let isServerlessAvailable = Boolean(tg && tg.Serverless && typeof tg.Serverless.call === 'function');
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function fmtTime(unix) {
+      return new Date(unix * 1000).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function fmtDur(sec) {
+      if (sec == null) return '';
+      if (sec < 60) return `${sec} с`;
+      return `${Math.floor(sec / 60)} м`;
+    }
+
+    function renderArchive() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const list = document.getElementById('archiveList');
+
+      const filtered = allItems.filter((item) => {
+        if (currentFilter === 'deleted' && !item.isDeleted) return false;
+        if (currentFilter === 'edited' && !item.editedCount) return false;
+        if (currentFilter === 'media' && !item.mediaType) return false;
+        if (q) {
+          return (
+            (item.text || '').toLowerCase().includes(q) ||
+            (item.senderName || '').toLowerCase().includes(q) ||
+            String(item.chatId).includes(q)
+          );
+        }
+        return true;
+      });
+
+      document.getElementById('listCount').textContent = `${filtered.length} зап.`;
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="empty">Записей пока нет</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map((item) => {
+        const avClass = item.isDeleted ? 'del' : item.editedCount ? 'edit' : 'media';
+        const statusText = item.isDeleted
+          ? 'Удалено'
+          : item.editedCount
+            ? `Правок: ${item.editedCount}`
+            : (MEDIA_LABEL[item.mediaType] || 'Медиа');
+        const statusClass = item.isDeleted ? 'del' : item.editedCount ? 'edit' : 'blue';
+        const preview = item.text
+          ? esc(item.text)
+          : `${MEDIA_LABEL[item.mediaType] || 'Медиа'} без текста`;
+
+        return `
+          <div class="row" data-id="${item.id}">
+            <div class="row-avatar ${avClass}">${esc((item.senderName || '?').slice(0, 1).toUpperCase())}</div>
+            <div class="row-body">
+              <div class="row-top">
+                <span class="row-title">${esc(item.senderName)}</span>
+                ${item.isVip ? '<span class="row-tag">VIP</span>' : ''}
+              </div>
+              <div class="row-sub">${preview}</div>
+            </div>
+            <div class="row-right">
+              <div class="row-val ${statusClass}">${statusText}</div>
+              <div class="row-time">${item.lifetimeSec != null ? fmtDur(item.lifetimeSec) : fmtTime(item.timestamp)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.row').forEach((el) => {
+        el.addEventListener('click', () => {
+          const item = allItems.find((x) => String(x.id) === el.dataset.id);
+          if (!item) return;
+          document.getElementById('modalTitle').textContent = item.senderName;
+          document.getElementById('modalBody').innerHTML = `
+            <div class="sheet-kv"><span>Chat ID</span><span>${item.chatId}</span></div>
+            <div class="sheet-kv"><span>Отправлено</span><span>${fmtTime(item.timestamp)}</span></div>
+            ${item.deletedAt ? `<div class="sheet-kv"><span>Удалено</span><span>${fmtTime(item.deletedAt)} (${fmtDur(item.lifetimeSec)})</span></div>` : ''}
+            ${item.mediaType ? `<div class="sheet-kv"><span>Тип файла</span><span>${MEDIA_LABEL[item.mediaType] || item.mediaType}</span></div>` : ''}
+            <div class="sheet-msg">${item.text ? esc(item.text) : '<span style="color:var(--text-secondary)">Медиа без подписи</span>'}</div>
+          `;
+          document.getElementById('modalBackdrop').classList.add('open');
+        });
+      });
+    }
+
+    function renderStats(stats) {
+      const total = stats?.total ?? 0;
+      const avg = stats?.avgLifetimeSec ? fmtDur(stats.avgLifetimeSec) : '—';
+      const peak = stats?.peakHourUtc != null
+        ? `${String(stats.peakHourUtc).padStart(2, '0')}:00–${String((stats.peakHourUtc + 1) % 24).padStart(2, '0')}:00 UTC`
+        : '—';
+
+      document.getElementById('heroTotal').textContent = total;
+      document.getElementById('heroSub').textContent = `Среднее время: ${avg} · Пик: ${peak}`;
+      document.getElementById('statsAvgHero').textContent = avg;
+      document.getElementById('statsPeakSub').textContent = `Пик удалений: ${peak}`;
+
+      const topEl = document.getElementById('topDeleters');
+      if (!stats?.topSenders?.length) {
+        topEl.innerHTML = `<div class="empty">Пока нет данных за этот период</div>`;
+        return;
+      }
+
+      topEl.innerHTML = stats.topSenders.map((s, i) => `
+        <div class="row" style="cursor:default">
+          <div class="row-avatar rank">${i + 1}</div>
+          <div class="row-body">
+            <div class="row-title">${esc(s.name)}</div>
+            <div class="row-sub">Удалённых сообщений</div>
+          </div>
+          <div class="row-right">
+            <div class="row-val blue">${s.count}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function loadData() {
+      if (!isServerlessAvailable) {
+        document.getElementById('demoBanner').style.display = 'flex';
+        allItems = DEMO_ITEMS;
+        renderArchive();
+        renderStats(DEMO_STATS);
+        return;
+      }
+
+      tg.Serverless.call('getArchive', { filter: 'all', limit: 60 }, (err, res) => {
+        if (err || !res) {
+          document.getElementById('demoBanner').style.display = 'flex';
+          allItems = DEMO_ITEMS;
+        } else {
+          allItems = res.items || [];
+        }
+        renderArchive();
+      });
+
+      tg.Serverless.call('getStats', { days: 7 }, (err, res) => {
+        if (err || !res) {
+          renderStats(DEMO_STATS);
+          return;
+        }
+        const dot = document.getElementById('statusDot');
+        dot.classList.toggle('off', !res.isConnected);
+        document.getElementById('statusText').textContent = res.isConnected ? 'Подключён' : 'Отключён';
+        const proBadge = document.getElementById('proBadge');
+        const proDesc = document.getElementById('proDesc');
+        if (res.isPro) {
+          proBadge.textContent = res.subscriptionUntilLabel
+            ? `PRO до ${res.subscriptionUntilLabel}`
+            : 'PRO активен';
+          proDesc.textContent = 'Подписка активна. Повторная оплата продлит срок от текущей даты окончания.';
+        } else {
+          proBadge.textContent = 'Telegram Stars';
+          proDesc.textContent = 'Хранение истории до 365 дней, приоритетные уведомления и расширенный мониторинг чатов.';
+        }
+        renderStats(res.stats);
+      });
+    }
+
+    function switchView(viewName) {
+      document.querySelectorAll('.nav-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.view === viewName);
+      });
+      document.querySelectorAll('.view').forEach((v) => {
+        v.classList.toggle('active', v.id === `view-${viewName}`);
+      });
+    }
+
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+
+    document.getElementById('openSettingsQuick').addEventListener('click', () => switchView('settings'));
+
+    document.querySelectorAll('.action-tile').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.action-tile').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        renderArchive();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', renderArchive);
+
+    let selectedPlan = 'pro_6m';
+    document.querySelectorAll('.plan').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.plan').forEach((b) => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedPlan = btn.dataset.plan || 'pro_6m';
+      });
+    });
+
+    document.querySelectorAll('#settingsList .row').forEach((row) => {
+      row.addEventListener('click', () => {
+        const sw = row.querySelector('.switch');
+        if (sw) sw.classList.toggle('on');
+      });
+    });
+
+    document.getElementById('proBtn').addEventListener('click', () => {
+      const btn = document.getElementById('proBtn');
+      const notify = (text) => (tg?.showAlert ? tg.showAlert(text) : alert(text));
+
+      if (!isServerlessAvailable || typeof tg?.openInvoice !== 'function') {
+        notify('В превью оплата недоступна. Внутри Telegram откроется окно оплаты Stars (сейчас работает через /pro в боте).');
+        return;
+      }
+
+      const defaultLabel = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Открываю оплату…';
+
+      tg.Serverless.call('createProInvoice', { planId: selectedPlan }, (err, res) => {
+        btn.disabled = false;
+        btn.textContent = defaultLabel;
+
+        if (err || !res?.ok || !res.invoiceUrl) {
+          notify('Не удалось создать счёт. Попробуй позже или оплати через /pro в боте.');
+          return;
+        }
+
+        tg.openInvoice(res.invoiceUrl, (status) => {
+          if (status === 'paid') {
+            notify('Оплата прошла! Подписка Pro активирована.');
+            loadData();
+          } else if (status === 'failed') {
+            notify('Оплата не прошла. Попробуй ещё раз.');
+          }
+        });
+      });
+    });
+
+    document.getElementById('wipeDemo').addEventListener('click', () => {
+      const msg = 'Для удаления всех данных отправь /delete_my_data прямо в чате с ботом.';
+      if (tg?.showAlert) tg.showAlert(msg);
+      else alert(msg);
+    });
+
+    document.getElementById('modalClose').addEventListener('click', () => {
+      document.getElementById('modalBackdrop').classList.remove('open');
+    });
+    document.getElementById('modalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modalBackdrop') e.target.classList.remove('open');
+    });
+
+    loadData();
+  </script>
+</body>
+</html>

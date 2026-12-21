@@ -1,0 +1,17 @@
+{
+  "name": "tg-business-antidelete-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:local": "node --import ./local/register.mjs local/run.mjs",
+    "status": "tgcloud status",
+    "diff": "tgcloud diff",
+    "deploy": "tgcloud push",
+    "migrate": "tgcloud migrate",
+    "tasks": "tgcloud tasks"
+  },
+  "devDependencies": {
+    "@tgcloud/cli": "latest"
+  }
+}

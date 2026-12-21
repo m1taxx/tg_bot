@@ -1,0 +1,68 @@
+import { api } from 'sdk';
+import {
+  upsertBusinessConnection,
+  grantProDays,
+  grantReferralRewardIfEligible,
+  formatDateShort,
+  disableUser,
+  isBotBlockedError,
+} from '../lib/db_helpers.js';
+import { BOT_CONFIG } from '../lib/config.js';
+import { detectLang, t } from '../lib/i18n.js';
+
+export default async function (businessConnection) {
+  if (!businessConnection || !businessConnection.id || !businessConnection.user?.id) {
+    return;
+  }
+
+  const fallbackLang = detectLang(businessConnection.user.language_code);
+  let user = await upsertBusinessConnection(businessConnection, fallbackLang);
+  const strings = t(user.lang);
+
+  // Do not attempt to send notifications when disabled.
+  if (!user.isEnabled) {
+    return;
+  }
+
+  // Auto-grant Pro trial once on first connection
+  let text = strings.connected_ok;
+  if (!user.trialUsed) {
+    const updated = await grantProDays(user.userId, BOT_CONFIG.trialDays, { markTrialUsed: true });
+    if (updated) {
+      user = updated;
+      text += `\n\n${strings.trial_activated(BOT_CONFIG.trialDays, formatDateShort(updated.subscriptionUntil))}`;
+    }
+  }
+
+  // Grant referral bonus to inviter only after the invited user actually connects
+  if (user.referredBy && !user.referralRewarded) {
+    const referrer = await grantReferralRewardIfEligible(user);
+    if (referrer && referrer.userChatId) {
+      const refStrings = t(referrer.lang);
+      await api
+        .sendMessage({
+          chat_id: referrer.userChatId,
+          text: refStrings.ref_bonus_awarded(
+            BOT_CONFIG.referralBonusDays,
+            formatDateShort(referrer.subscriptionUntil)
+          ),
+          parse_mode: 'HTML',
+        })
+        .catch(() => {});
+    }
+  }
+
+  try {
+    await api.sendMessage({
+      chat_id: user.userChatId,
+      text,
+      parse_mode: 'HTML',
+    });
+  } catch (err) {
+    if (isBotBlockedError(err)) {
+      await disableUser(user.userId);
+      return;
+    }
+    console.warn('business_connection notify error:', err?.description || err?.message || err);
+  }
+}

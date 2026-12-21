@@ -1,0 +1,413 @@
+import { db } from 'sdk';
+import { eq, and, desc, sql } from 'sdk/db';
+import { users, messages, vipChats, contactProfiles } from '../schema.js';
+import { BOT_CONFIG } from './config.js';
+
+export const RETENTION_DAYS_BY_PLAN = {
+  free: 30,
+  pro: 365,
+};
+
+export function isProActive(user) {
+  if (!user || user.plan !== 'pro') return false;
+  if (!user.subscriptionUntil) return true;
+  return user.subscriptionUntil > Math.floor(Date.now() / 1000);
+}
+
+export function getEffectivePlan(user) {
+  return isProActive(user) ? 'pro' : 'free';
+}
+
+export function formatDateShort(unixSec) {
+  if (!unixSec) return '';
+  const d = new Date(unixSec * 1000);
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const yyyy = d.getUTCFullYear();
+  return `${dd}.${mm}.${yyyy}`;
+}
+
+export function isBotBlockedError(err) {
+  const code = err?.error_code ?? err?.code;
+  const descText = String(err?.description || err?.message || '').toLowerCase();
+  return (
+    code === 403 ||
+    descText.includes('bot was blocked') ||
+    descText.includes('user is deactivated') ||
+    descText.includes('chat not found')
+  );
+}
+
+export async function getUserById(userId) {
+  return db.select().from(users).where(eq(users.userId, userId)).get();
+}
+
+export async function getUserByBusinessConnectionId(businessConnectionId) {
+  if (!businessConnectionId) return null;
+  return db
+    .select()
+    .from(users)
+    .where(eq(users.businessConnectionId, businessConnectionId))
+    .get();
+}
+
+export async function ensureUser({ userId, userChatId, lang = 'ru', referredBy = null }) {
+  const existing = await getUserById(userId);
+  if (existing) {
+    return existing;
+  }
+  const now = Math.floor(Date.now() / 1000);
+  await db
+    .insert(users)
+    .values({
+      userId,
+      userChatId: userChatId ?? userId,
+      isEnabled: 0,
+      lang,
+      plan: 'free',
+      subscriptionUntil: null,
+      trialUsed: 0,
+      referredBy: referredBy && referredBy !== userId ? referredBy : null,
+      referralRewarded: 0,
+      minEditDiffChars: 3,
+      nudgeSent: 0,
+      notifyDeleted: 1,
+      notifyEdited: 1,
+      notifyBulkDelete: 1,
+      notifyProfileChange: 1,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .run();
+  return getUserById(userId);
+}
+
+export async function upsertBusinessConnection(conn, fallbackLang = 'ru') {
+  const userId = conn.user.id;
+  const userChatId = conn.user_chat_id ?? userId;
+  const isEnabled = conn.is_enabled ? 1 : 0;
+  const now = Math.floor(Date.now() / 1000);
+
+  const existing = await getUserById(userId);
+  if (existing) {
+    await db
+      .update(users)
+      .set({
+        userChatId,
+        businessConnectionId: conn.id,
+        isEnabled,
+        updatedAt: now,
+      })
+      .where(eq(users.userId, userId))
+      .run();
+    return getUserById(userId);
+  }
+
+  await db
+    .insert(users)
+    .values({
+      userId,
+      userChatId,
+      businessConnectionId: conn.id,
+      isEnabled,
+      lang: fallbackLang,
+      plan: 'free',
+      subscriptionUntil: null,
+      trialUsed: 0,
+      referredBy: null,
+      referralRewarded: 0,
+      minEditDiffChars: 3,
+      nudgeSent: 0,
+      notifyDeleted: 1,
+      notifyEdited: 1,
+      notifyBulkDelete: 1,
+      notifyProfileChange: 1,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .run();
+
+  return getUserById(userId);
+}
+
+export async function grantProDays(userId, days, { markTrialUsed = false } = {}) {
+  const user = await getUserById(userId);
+  if (!user) return null;
+  const now = Math.floor(Date.now() / 1000);
+  const baseUntil = user.subscriptionUntil && user.subscriptionUntil > now ? user.subscriptionUntil : now;
+  const newUntil = baseUntil + Math.max(1, Number(days) || 0) * 86400;
+  const patch = {
+    plan: 'pro',
+    subscriptionUntil: newUntil,
+    updatedAt: now,
+  };
+  if (markTrialUsed) {
+    patch.trialUsed = 1;
+  }
+  await db.update(users).set(patch).where(eq(users.userId, userId)).run();
+  return getUserById(userId);
+}
+
+/**
+ * Awards referral bonus once per invited user, strictly after they connect their account.
+ */
+export async function grantReferralRewardIfEligible(connectedUser) {
+  if (!connectedUser || !connectedUser.referredBy || connectedUser.referralRewarded) {
+    return null;
+  }
+  if (connectedUser.referredBy === connectedUser.userId) {
+    return null;
+  }
+  const now = Math.floor(Date.now() / 1000);
+  // Mark rewarded first to avoid double-grants on quick reconnects
+  await db
+    .update(users)
+    .set({ referralRewarded: 1, updatedAt: now })
+    .where(eq(users.userId, connectedUser.userId))
+    .run();
+
+  const referrer = await getUserById(connectedUser.referredBy);
+  if (!referrer) return null;
+
+  return grantProDays(referrer.userId, BOT_CONFIG.referralBonusDays);
+}
+
+export async function disableUser(userId) {
+  const now = Math.floor(Date.now() / 1000);
+  await db
+    .update(users)
+    .set({ isEnabled: 0, updatedAt: now })
+    .where(eq(users.userId, userId))
+    .run();
+}
+
+export async function markNudgeSent(userId) {
+  const now = Math.floor(Date.now() / 1000);
+  await db
+    .update(users)
+    .set({ nudgeSent: 1, updatedAt: now })
+    .where(eq(users.userId, userId))
+    .run();
+}
+
+const SETTING_FIELDS = ['notifyDeleted', 'notifyEdited', 'notifyBulkDelete', 'notifyProfileChange'];
+
+export async function toggleUserSetting(userId, fieldKey) {
+  if (!SETTING_FIELDS.includes(fieldKey)) return null;
+  const user = await getUserById(userId);
+  if (!user) return null;
+  const currentVal = user[fieldKey] === 0 ? 0 : 1;
+  const nextVal = currentVal === 1 ? 0 : 1;
+  const now = Math.floor(Date.now() / 1000);
+  await db
+    .update(users)
+    .set({ [fieldKey]: nextVal, updatedAt: now })
+    .where(eq(users.userId, userId))
+    .run();
+  return getUserById(userId);
+}
+
+/**
+ * Tracks a contact's name / username strictly isolated by ownerUserId.
+ * Returns { oldProfile, newProfile, nameChanged, usernameChanged } on change, else null.
+ */
+export async function upsertAndDetectProfileChange(ownerUserId, fromUser) {
+  if (!fromUser?.id || fromUser.id === ownerUserId) return null;
+  const firstName = fromUser.first_name || '';
+  const lastName = fromUser.last_name || '';
+  const username = fromUser.username || '';
+  const now = Math.floor(Date.now() / 1000);
+
+  const existing = await db
+    .select()
+    .from(contactProfiles)
+    .where(
+      and(
+        eq(contactProfiles.ownerUserId, ownerUserId),
+        eq(contactProfiles.contactUserId, fromUser.id)
+      )
+    )
+    .get();
+
+  if (!existing) {
+    await db
+      .insert(contactProfiles)
+      .values({
+        ownerUserId,
+        contactUserId: fromUser.id,
+        firstName,
+        lastName,
+        username,
+        updatedAt: now,
+      })
+      .run();
+    return null;
+  }
+
+  const oldFirst = existing.firstName || '';
+  const oldLast = existing.lastName || '';
+  const oldUser = existing.username || '';
+
+  const nameChanged = oldFirst !== firstName || oldLast !== lastName;
+  const usernameChanged = oldUser !== username;
+
+  if (!nameChanged && !usernameChanged) return null;
+
+  await db
+    .update(contactProfiles)
+    .set({ firstName, lastName, username, updatedAt: now })
+    .where(eq(contactProfiles.id, existing.id))
+    .run();
+
+  return {
+    oldProfile: { firstName: oldFirst, lastName: oldLast, username: oldUser },
+    newProfile: { firstName, lastName, username },
+    nameChanged,
+    usernameChanged,
+  };
+}
+
+export async function getMessageStrict(businessConnectionId, chatId, messageId) {
+  return db
+    .select()
+    .from(messages)
+    .where(
+      and(
+        eq(messages.businessConnectionId, businessConnectionId),
+        eq(messages.chatId, chatId),
+        eq(messages.messageId, messageId)
+      )
+    )
+    .get();
+}
+
+export async function isVipChat(ownerUserId, chatId) {
+  const row = await db
+    .select()
+    .from(vipChats)
+    .where(and(eq(vipChats.ownerUserId, ownerUserId), eq(vipChats.chatId, chatId)))
+    .get();
+  return Boolean(row);
+}
+
+export async function listVipChats(ownerUserId) {
+  return db
+    .select()
+    .from(vipChats)
+    .where(eq(vipChats.ownerUserId, ownerUserId))
+    .orderBy(desc(vipChats.createdAt))
+    .all();
+}
+
+export async function addVipChat(ownerUserId, chatId, label = null) {
+  const existing = await db
+    .select()
+    .from(vipChats)
+    .where(and(eq(vipChats.ownerUserId, ownerUserId), eq(vipChats.chatId, chatId)))
+    .get();
+  if (existing) {
+    if (label) {
+      await db
+        .update(vipChats)
+        .set({ label })
+        .where(and(eq(vipChats.ownerUserId, ownerUserId), eq(vipChats.chatId, chatId)))
+        .run();
+    }
+    return existing;
+  }
+  const now = Math.floor(Date.now() / 1000);
+  await db
+    .insert(vipChats)
+    .values({
+      ownerUserId,
+      chatId,
+      label,
+      createdAt: now,
+    })
+    .run();
+  return db
+    .select()
+    .from(vipChats)
+    .where(and(eq(vipChats.ownerUserId, ownerUserId), eq(vipChats.chatId, chatId)))
+    .get();
+}
+
+export async function removeVipChat(ownerUserId, chatId) {
+  await db
+    .delete(vipChats)
+    .where(and(eq(vipChats.ownerUserId, ownerUserId), eq(vipChats.chatId, chatId)))
+    .run();
+}
+
+export async function deleteAllUserData(userId) {
+  await db.delete(messages).where(eq(messages.ownerUserId, userId)).run();
+  await db.delete(vipChats).where(eq(vipChats.ownerUserId, userId)).run();
+  await db.delete(contactProfiles).where(eq(contactProfiles.ownerUserId, userId)).run();
+  await db.delete(users).where(eq(users.userId, userId)).run();
+}
+
+export async function getDeletionStats(ownerUserId, days = 7) {
+  const since = Math.floor(Date.now() / 1000) - days * 86400;
+  const rows = await db
+    .select()
+    .from(messages)
+    .where(
+      and(
+        eq(messages.ownerUserId, ownerUserId),
+        eq(messages.isDeleted, 1),
+        sql`${messages.timestamp} >= ${since}`
+      )
+    )
+    .all();
+
+  if (!rows || rows.length === 0) {
+    return {
+      total: 0,
+      topSenders: [],
+      avgLifetimeSec: 0,
+      peakHourUtc: null,
+    };
+  }
+
+  const bySender = new Map();
+  const byHour = new Array(24).fill(0);
+  let lifeSum = 0;
+  let lifeCount = 0;
+
+  for (const r of rows) {
+    const key = r.senderId ?? r.senderName ?? 'unknown';
+    const current = bySender.get(key) || { name: r.senderName || 'User', count: 0 };
+    current.count += 1;
+    if (r.senderName) current.name = r.senderName;
+    bySender.set(key, current);
+
+    const tsForHour = r.deletedAt || r.timestamp;
+    const hour = new Date(tsForHour * 1000).getUTCHours();
+    byHour[hour] += 1;
+
+    if (r.deletedAt && r.deletedAt >= r.timestamp) {
+      lifeSum += r.deletedAt - r.timestamp;
+      lifeCount += 1;
+    }
+  }
+
+  const topSenders = Array.from(bySender.values())
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3);
+
+  let peakHourUtc = 0;
+  let peakCount = -1;
+  for (let h = 0; h < 24; h++) {
+    if (byHour[h] > peakCount) {
+      peakCount = byHour[h];
+      peakHourUtc = h;
+    }
+  }
+
+  return {
+    total: rows.length,
+    topSenders,
+    avgLifetimeSec: lifeCount > 0 ? Math.round(lifeSum / lifeCount) : 0,
+    peakHourUtc,
+  };
+}

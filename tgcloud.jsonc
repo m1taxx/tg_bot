@@ -1,0 +1,10 @@
+{
+  // Telegram Serverless project configuration.
+  // Schedules run in UTC using 5-field cron expressions.
+  "schedules": {
+    "daily-cleanup": {
+      "task": "cleanup",
+      "cron": "0 3 * * *"
+    }
+  }
+}

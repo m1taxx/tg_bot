@@ -1,0 +1,9 @@
+.tgcloud/
+node_modules/
+.env
+.env.*
+data/
+local/*.sqlite
+local/*.sqlite-wal
+local/*.sqlite-shm
+*.log
