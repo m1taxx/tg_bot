@@ -1155,9 +1155,11 @@
             ? `Правок: ${item.editedCount}`
             : (MEDIA_LABEL[item.mediaType] || 'Медиа');
         const statusClass = item.isDeleted ? 'del' : item.editedCount ? 'edit' : 'blue';
-        const preview = item.text
-          ? esc(item.text)
-          : `${MEDIA_LABEL[item.mediaType] || 'Медиа'} без текста`;
+        const preview = item.locked
+          ? '🔒 Скрыто — активируй Pro'
+          : item.text
+            ? esc(item.text)
+            : `${MEDIA_LABEL[item.mediaType] || 'Медиа'} без текста`;
 
         return `
           <div class="row" data-id="${item.id}">
@@ -1182,12 +1184,18 @@
           const item = allItems.find((x) => String(x.id) === el.dataset.id);
           if (!item) return;
           document.getElementById('modalTitle').textContent = item.senderName;
+          const bodyHtml = item.locked
+            ? `<div class="sheet-msg">🔒 Содержимое скрыто. Активируй <b>Pro</b>, чтобы видеть текст, медиа и историю правок.</div>`
+            : `
+              ${item.previousText ? `<div class="sheet-msg" style="color:var(--text-secondary)"><b>Было:</b><br />${esc(item.previousText)}</div>` : ''}
+              <div class="sheet-msg">${item.previousText ? '<b>Стало:</b><br />' : ''}${item.text ? esc(item.text) : '<span style="color:var(--text-secondary)">Медиа без подписи</span>'}</div>
+            `;
           document.getElementById('modalBody').innerHTML = `
             <div class="sheet-kv"><span>Chat ID</span><span>${item.chatId}</span></div>
             <div class="sheet-kv"><span>Отправлено</span><span>${fmtTime(item.timestamp)}</span></div>
             ${item.deletedAt ? `<div class="sheet-kv"><span>Удалено</span><span>${fmtTime(item.deletedAt)} (${fmtDur(item.lifetimeSec)})</span></div>` : ''}
             ${item.mediaType ? `<div class="sheet-kv"><span>Тип файла</span><span>${MEDIA_LABEL[item.mediaType] || item.mediaType}</span></div>` : ''}
-            <div class="sheet-msg">${item.text ? esc(item.text) : '<span style="color:var(--text-secondary)">Медиа без подписи</span>'}</div>
+            ${bodyHtml}
           `;
           document.getElementById('modalBackdrop').classList.add('open');
         });
@@ -1334,8 +1342,21 @@
         const dot = document.getElementById('statusDot');
         dot.classList.toggle('off', !res.isConnected);
         document.getElementById('statusText').textContent = res.isConnected ? 'Подключён' : 'Отключён';
+        if (res.settings) {
+          applySettingsUI(res.settings);
+        }
         renderSubscriptionStatus(res);
         renderStats(res.stats);
+      });
+    }
+
+    function applySettingsUI(settings) {
+      document.querySelectorAll('#settingsList .row').forEach((row) => {
+        const key = row.dataset.toggle;
+        const sw = row.querySelector('.switch');
+        if (sw && key && key in settings) {
+          sw.classList.toggle('on', Boolean(settings[key]));
+        }
       });
     }
 
@@ -1377,7 +1398,18 @@
     document.querySelectorAll('#settingsList .row').forEach((row) => {
       row.addEventListener('click', () => {
         const sw = row.querySelector('.switch');
-        if (sw) sw.classList.toggle('on');
+        const key = row.dataset.toggle;
+        if (!sw || !key) return;
+        sw.classList.toggle('on');
+        if (isServerlessAvailable) {
+          tg.Serverless.call('toggleSetting', { key }, (err, res) => {
+            if (!err && res?.ok && res.settings) {
+              applySettingsUI(res.settings);
+            } else {
+              sw.classList.toggle('on');
+            }
+          });
+        }
       });
     });
 

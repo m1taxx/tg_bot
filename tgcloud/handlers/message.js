@@ -7,8 +7,18 @@ import {
   removeVipChat,
   getDeletionStats,
   grantProDays,
+  revokePro,
+  recordPayment,
+  getAdminStats,
+  getAdminUserSummary,
   formatDateShort,
 } from '../lib/db_helpers.js';
+import {
+  isAdmin,
+  buildAdminKeyboard,
+  buildAdminStatsText,
+  buildAdminUserCard,
+} from '../lib/admin.js';
 import { detectLang, t } from '../lib/i18n.js';
 import { escapeHtml } from '../lib/format.js';
 import { BOT_CONFIG } from '../lib/config.js';
@@ -31,7 +41,7 @@ export default async function (message) {
 
   const detectedLang = detectLang(message.from.language_code);
 
-  // Handle completed Telegram Stars payment
+  // Handle completed Telegram Stars payment (idempotent via charge_id)
   if (message.successful_payment) {
     const payment = message.successful_payment;
     const [planId, targetUserIdRaw] = String(payment.invoice_payload || '').split(':');
@@ -46,6 +56,18 @@ export default async function (message) {
         userChatId: message.chat.id,
         lang: detectedLang,
       }));
+
+    const recorded = await recordPayment({
+      userId: user.userId,
+      planId: plan.id,
+      starsAmount: payment.total_amount ?? plan.stars,
+      days: plan.days,
+      chargeId: payment.telegram_payment_charge_id,
+    });
+    if (recorded.duplicate) {
+      return;
+    }
+
     const updated = await grantProDays(user.userId, plan.days);
     const activeUser = updated || user;
 
@@ -268,6 +290,95 @@ export default async function (message) {
           ],
         ],
       },
+    });
+    return;
+  }
+
+  if (cmd === '/admin') {
+    if (!isAdmin(message.from.id)) return;
+    const sub = (args[0] || '').toLowerCase();
+
+    if (sub === 'user') {
+      const targetId = Number(args[1]);
+      if (!Number.isInteger(targetId) || targetId <= 0) {
+        await api.sendMessage({
+          chat_id: message.chat.id,
+          text: 'Использование: <code>/admin user &lt;id&gt;</code>',
+          parse_mode: 'HTML',
+        });
+        return;
+      }
+      const target = await getUserById(targetId);
+      const summary = target ? await getAdminUserSummary(targetId) : null;
+      await api.sendMessage({
+        chat_id: message.chat.id,
+        text: buildAdminUserCard(target, summary),
+        parse_mode: 'HTML',
+      });
+      return;
+    }
+
+    if (sub === 'grant') {
+      const targetId = Number(args[1]);
+      const days = Number(args[2]);
+      if (!Number.isInteger(targetId) || targetId <= 0 || !Number.isFinite(days) || days <= 0) {
+        await api.sendMessage({
+          chat_id: message.chat.id,
+          text: 'Использование: <code>/admin grant &lt;id&gt; &lt;days&gt;</code>',
+          parse_mode: 'HTML',
+        });
+        return;
+      }
+      const updated = await grantProDays(targetId, Math.floor(days));
+      if (!updated) {
+        await api.sendMessage({
+          chat_id: message.chat.id,
+          text: '⚠️ Пользователь не найден.',
+          parse_mode: 'HTML',
+        });
+        return;
+      }
+      await api.sendMessage({
+        chat_id: message.chat.id,
+        text: `✅ Пользователю <code>${targetId}</code> выдано <b>+${Math.floor(days)} дн. Pro</b> (до <b>${formatDateShort(updated.subscriptionUntil)}</b>).`,
+        parse_mode: 'HTML',
+      });
+      return;
+    }
+
+    if (sub === 'revoke') {
+      const targetId = Number(args[1]);
+      if (!Number.isInteger(targetId) || targetId <= 0) {
+        await api.sendMessage({
+          chat_id: message.chat.id,
+          text: 'Использование: <code>/admin revoke &lt;id&gt;</code>',
+          parse_mode: 'HTML',
+        });
+        return;
+      }
+      const updated = await revokePro(targetId);
+      if (!updated) {
+        await api.sendMessage({
+          chat_id: message.chat.id,
+          text: '⚠️ Пользователь не найден.',
+          parse_mode: 'HTML',
+        });
+        return;
+      }
+      await api.sendMessage({
+        chat_id: message.chat.id,
+        text: `⛔ У пользователя <code>${targetId}</code> снят доступ Pro.`,
+        parse_mode: 'HTML',
+      });
+      return;
+    }
+
+    const stats = await getAdminStats('all');
+    await api.sendMessage({
+      chat_id: message.chat.id,
+      text: buildAdminStatsText(stats, 'all'),
+      parse_mode: 'HTML',
+      reply_markup: buildAdminKeyboard('all'),
     });
   }
 }

@@ -5,6 +5,9 @@ export const BOT_CONFIG = {
   // Bot username without @
   username: 'popalsya_tg_bot',
 
+  // Telegram user IDs allowed to run /admin and receive the daily digest
+  adminUserIds: [628558241],
+
   // Paste your HTTPS URL hosting miniapp/index.html (e.g. GitHub Pages, Cloudflare Pages,
   // or a temporary cloudflared/ngrok tunnel) to enable the "Open App" button inside the bot.
   miniAppUrl: '',

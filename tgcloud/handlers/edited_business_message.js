@@ -72,6 +72,7 @@ export default async function (message) {
       .update(messages)
       .set({
         text: newText || null,
+        previousText: oldText && oldText !== newText ? oldText : prev.previousText ?? null,
         mediaType: mediaType ?? prev.mediaType,
         fileId: fileId ?? prev.fileId,
         editedCount: (prev.editedCount || 0) + 1,

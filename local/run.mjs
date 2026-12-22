@@ -12,6 +12,7 @@ import onDeletedBusinessMessages from '../tgcloud/handlers/deleted_business_mess
 import onPreCheckoutQuery from '../tgcloud/handlers/pre_checkout_query.js';
 import runCleanup from '../tgcloud/tasks/cleanup.js';
 import runExpiryReminder from '../tgcloud/tasks/expiry_reminder.js';
+import runDailyDigest from '../tgcloud/tasks/daily_digest.js';
 import { findUsersDueForExpiryReminder } from '../tgcloud/lib/db_helpers.js';
 
 const TOKEN = process.env.BOT_TOKEN;
@@ -56,6 +57,17 @@ async function sweepExpiryReminders() {
   }
 }
 
+async function maybeSendDailyDigest() {
+  try {
+    const hourUtc = new Date().getUTCHours();
+    if (hourUtc >= 20) {
+      await runDailyDigest();
+    }
+  } catch (err) {
+    console.error('daily digest error:', err?.message || err);
+  }
+}
+
 async function main() {
   const me = await api.getMe();
   console.log(`Started @${me.username} (can_connect_to_business=${Boolean(me.can_connect_to_business)})`);
@@ -71,6 +83,10 @@ async function main() {
   // Check for expiring trials/subscriptions (~24h left) on boot and every 10 minutes
   sweepExpiryReminders();
   setInterval(sweepExpiryReminders, 10 * 60 * 1000);
+
+  // Check once an hour whether it's time (20:00+ UTC) to send the daily admin summary
+  maybeSendDailyDigest();
+  setInterval(maybeSendDailyDigest, 60 * 60 * 1000);
 
   let offset = 0;
   while (true) {

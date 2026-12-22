@@ -48,6 +48,7 @@ sqlite.exec(`
     sender_id INTEGER,
     sender_name TEXT,
     text TEXT,
+    previous_text TEXT,
     media_type TEXT,
     file_id TEXT,
     timestamp INTEGER NOT NULL,
@@ -78,6 +79,30 @@ sqlite.exec(`
     updated_at INTEGER NOT NULL DEFAULT (unixepoch())
   );
   CREATE INDEX IF NOT EXISTS idx_contact_profiles_lookup ON contact_profiles (owner_user_id, contact_user_id);
+
+  CREATE TABLE IF NOT EXISTS payments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    plan_id TEXT NOT NULL,
+    stars_amount INTEGER NOT NULL,
+    days INTEGER NOT NULL,
+    charge_id TEXT NOT NULL,
+    paid_at INTEGER NOT NULL DEFAULT (unixepoch())
+  );
+  CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_charge ON payments (charge_id);
+  CREATE INDEX IF NOT EXISTS idx_payments_paid_at ON payments (paid_at);
+
+  CREATE TABLE IF NOT EXISTS trial_claims (
+    user_id INTEGER PRIMARY KEY,
+    trial_claimed_at INTEGER,
+    referral_used_at INTEGER
+  );
+
+  CREATE TABLE IF NOT EXISTS bot_state (
+    key TEXT PRIMARY KEY,
+    value TEXT,
+    updated_at INTEGER NOT NULL DEFAULT (unixepoch())
+  );
 `);
 
 // Safe incremental column migrations for existing local bot.sqlite
@@ -96,6 +121,12 @@ for (const colDef of [
   } catch {
     // Column already exists
   }
+}
+
+try {
+  sqlite.exec('ALTER TABLE messages ADD COLUMN previous_text TEXT');
+} catch {
+  // Column already exists
 }
 
 // --- Minimal schema DSL matching sdk/db ---
@@ -186,10 +217,12 @@ export const db = {
     let tbl = null;
     let whereExpr = null;
     let orderExpr = null;
+    let limitVal = null;
     const builder = {
       from(t) { tbl = t; return builder; },
       where(e) { whereExpr = e; return builder; },
       orderBy(o) { orderExpr = o; return builder; },
+      limit(n) { limitVal = Number.isFinite(Number(n)) ? Math.max(0, Math.floor(Number(n))) : null; return builder; },
       async get() {
         const params = [];
         let q = `SELECT * FROM ${tbl._tableName}`;
@@ -206,6 +239,7 @@ export const db = {
         const w = compileExpr(whereExpr, params);
         if (w) q += ` WHERE ${w}`;
         if (orderExpr) q += ` ORDER BY ${orderExpr.col._col} ${orderExpr._order}`;
+        if (limitVal !== null) q += ` LIMIT ${limitVal}`;
         const rows = sqlite.prepare(q).all(...params);
         return rows.map((r) => mapRow(tbl, r));
       },

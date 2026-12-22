@@ -3,6 +3,7 @@ import {
   upsertBusinessConnection,
   grantProDays,
   grantReferralRewardIfEligible,
+  getTrialClaim,
   formatDateShort,
   disableUser,
   isBotBlockedError,
@@ -24,9 +25,11 @@ export default async function (businessConnection) {
     return;
   }
 
-  // Auto-grant 7-day Pro trial once on first connection
+  // Auto-grant 7-day Pro trial once per Telegram user (survives /delete_my_data)
   let text = strings.connected_ok;
-  if (!user.trialUsed) {
+  const claim = await getTrialClaim(user.userId);
+  const alreadyClaimed = Boolean(user.trialUsed || claim?.trialClaimedAt);
+  if (!alreadyClaimed) {
     const updated = await grantProDays(user.userId, BOT_CONFIG.trialDays, { markTrialUsed: true });
     if (updated) {
       user = updated;

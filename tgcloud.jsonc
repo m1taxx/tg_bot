@@ -5,6 +5,10 @@
     "daily-cleanup": {
       "task": "cleanup",
       "cron": "0 3 * * *"
+    },
+    "daily-digest": {
+      "task": "daily_digest",
+      "cron": "0 20 * * *"
     }
   }
 }

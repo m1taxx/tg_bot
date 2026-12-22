@@ -7,7 +7,7 @@ import {
 } from '../lib/db_helpers.js';
 
 /**
- * Returns mini-Wrapped deletion statistics and subscription progress for the Mini App.
+ * Returns deletion statistics, subscription progress, and notification settings for the Mini App.
  * Called via: Telegram.WebApp.Serverless.call('getStats', { days: 7 | 30 })
  */
 export default async function (input, ctx) {
@@ -24,6 +24,7 @@ export default async function (input, ctx) {
       hoursLeft: 0,
       progressPercent: 0,
       isConnected: false,
+      settings: { deleted: true, edited: true, bulk: true, profile: true },
       stats: null,
     };
   }
@@ -50,6 +51,12 @@ export default async function (input, ctx) {
     isConnected: Boolean(user?.isEnabled && user?.businessConnectionId),
     vipCount: vips.length,
     days,
+    settings: {
+      deleted: user ? user.notifyDeleted !== 0 : true,
+      edited: user ? user.notifyEdited !== 0 : true,
+      bulk: user ? user.notifyBulkDelete !== 0 : true,
+      profile: user ? user.notifyProfileChange !== 0 : true,
+    },
     stats,
   };
 }

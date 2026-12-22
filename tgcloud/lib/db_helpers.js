@@ -187,9 +187,214 @@ export async function grantProDays(userId, days, { markTrialUsed = false } = {})
   };
   if (markTrialUsed) {
     patch.trialUsed = 1;
+    await markTrialClaimed(userId);
   }
   await db.update(users).set(patch).where(eq(users.userId, userId)).run();
   return getUserById(userId);
+}
+
+export async function revokePro(userId) {
+  const user = await getUserById(userId);
+  if (!user) return null;
+  const now = Math.floor(Date.now() / 1000);
+  await db
+    .update(users)
+    .set({
+      plan: 'free',
+      subscriptionUntil: now - 1,
+      expiryRemindedUntil: null,
+      updatedAt: now,
+    })
+    .where(eq(users.userId, userId))
+    .run();
+  return getUserById(userId);
+}
+
+export async function getTrialClaim(userId) {
+  return db.select().from(trialClaims).where(eq(trialClaims.userId, userId)).get();
+}
+
+export async function markTrialClaimed(userId) {
+  const now = Math.floor(Date.now() / 1000);
+  const existing = await getTrialClaim(userId);
+  if (existing) {
+    if (!existing.trialClaimedAt) {
+      await db
+        .update(trialClaims)
+        .set({ trialClaimedAt: now })
+        .where(eq(trialClaims.userId, userId))
+        .run();
+    }
+    return;
+  }
+  await db
+    .insert(trialClaims)
+    .values({ userId, trialClaimedAt: now, referralUsedAt: null })
+    .run();
+}
+
+export async function markReferralUsed(userId) {
+  const now = Math.floor(Date.now() / 1000);
+  const existing = await getTrialClaim(userId);
+  if (existing) {
+    if (!existing.referralUsedAt) {
+      await db
+        .update(trialClaims)
+        .set({ referralUsedAt: now })
+        .where(eq(trialClaims.userId, userId))
+        .run();
+    }
+    return;
+  }
+  await db
+    .insert(trialClaims)
+    .values({ userId, trialClaimedAt: null, referralUsedAt: now })
+    .run();
+}
+
+export async function recordPayment({ userId, planId, starsAmount, days, chargeId }) {
+  const safeChargeId = String(chargeId || '').trim();
+  if (safeChargeId) {
+    const existing = await db
+      .select()
+      .from(payments)
+      .where(eq(payments.chargeId, safeChargeId))
+      .get();
+    if (existing) {
+      return { duplicate: true, payment: existing };
+    }
+  }
+  const now = Math.floor(Date.now() / 1000);
+  await db
+    .insert(payments)
+    .values({
+      userId,
+      planId,
+      starsAmount: Number(starsAmount) || 0,
+      days: Number(days) || 0,
+      chargeId: safeChargeId || `local_${userId}_${now}_${Math.random().toString(36).slice(2, 8)}`,
+      paidAt: now,
+    })
+    .run();
+  return { duplicate: false };
+}
+
+export async function getBotState(key) {
+  const row = await db.select().from(botState).where(eq(botState.key, key)).get();
+  return row ? row.value : null;
+}
+
+export async function setBotState(key, value) {
+  const now = Math.floor(Date.now() / 1000);
+  const existing = await db.select().from(botState).where(eq(botState.key, key)).get();
+  if (existing) {
+    await db
+      .update(botState)
+      .set({ value: String(value ?? ''), updatedAt: now })
+      .where(eq(botState.key, key))
+      .run();
+    return;
+  }
+  await db
+    .insert(botState)
+    .values({ key, value: String(value ?? ''), updatedAt: now })
+    .run();
+}
+
+export async function getAdminStats(period = 'all') {
+  const now = Math.floor(Date.now() / 1000);
+  const cutoffMap = {
+    '24h': now - 86400,
+    '7d': now - 7 * 86400,
+    '30d': now - 30 * 86400,
+    all: 0,
+  };
+  const since = cutoffMap[period] ?? 0;
+
+  const [allUsers, allPayments, allMessages] = await Promise.all([
+    db.select().from(users).all(),
+    db.select().from(payments).all(),
+    db.select().from(messages).all(),
+  ]);
+
+  let newUsers = 0;
+  let connectedUsers = 0;
+  let activeProUsers = 0;
+  let expiredUsers = 0;
+  let referredUsers = 0;
+  let rewardedReferrals = 0;
+
+  for (const u of allUsers) {
+    if ((u.createdAt || 0) >= since) newUsers += 1;
+    if (u.businessConnectionId && u.isEnabled) connectedUsers += 1;
+    const pro = isProActive(u);
+    if (pro) activeProUsers += 1;
+    else if (u.trialUsed) expiredUsers += 1;
+    if (u.referredBy) referredUsers += 1;
+    if (u.referralRewarded) rewardedReferrals += 1;
+  }
+
+  let paymentCount = 0;
+  let totalStars = 0;
+  let plan1mCount = 0;
+  let plan6mCount = 0;
+  const periodBuyers = new Set();
+  const totalBuyers = new Set();
+
+  for (const p of allPayments) {
+    totalBuyers.add(p.userId);
+    if ((p.paidAt || 0) >= since) {
+      paymentCount += 1;
+      totalStars += Number(p.starsAmount) || 0;
+      periodBuyers.add(p.userId);
+      if (p.planId === 'pro_1m') plan1mCount += 1;
+      if (p.planId === 'pro_6m') plan6mCount += 1;
+    }
+  }
+
+  let deletedMessages = 0;
+  for (const m of allMessages) {
+    if (m.isDeleted) deletedMessages += 1;
+  }
+
+  return {
+    totalUsers: allUsers.length,
+    newUsers,
+    connectedUsers,
+    activeProUsers,
+    expiredUsers,
+    referredUsers,
+    rewardedReferrals,
+    paymentCount,
+    uniqueBuyers: periodBuyers.size,
+    totalUniqueBuyers: totalBuyers.size,
+    totalStars,
+    plan1mCount,
+    plan6mCount,
+    totalMessages: allMessages.length,
+    deletedMessages,
+  };
+}
+
+export async function getAdminUserSummary(userId) {
+  const [msgs, pays] = await Promise.all([
+    db.select().from(messages).where(eq(messages.ownerUserId, userId)).all(),
+    db.select().from(payments).where(eq(payments.userId, userId)).all(),
+  ]);
+  let delCount = 0;
+  for (const m of msgs) {
+    if (m.isDeleted) delCount += 1;
+  }
+  let payStars = 0;
+  for (const p of pays) {
+    payStars += Number(p.starsAmount) || 0;
+  }
+  return {
+    msgCount: msgs.length,
+    delCount,
+    payCount: pays.length,
+    payStars,
+  };
 }
 
 export async function markExpiryReminded(userId, untilTs) {
@@ -228,7 +433,12 @@ export async function grantReferralRewardIfEligible(connectedUser) {
   if (connectedUser.referredBy === connectedUser.userId) {
     return null;
   }
+  const claim = await getTrialClaim(connectedUser.userId);
+  if (claim?.referralUsedAt) {
+    return null;
+  }
   const now = Math.floor(Date.now() / 1000);
+  await markReferralUsed(connectedUser.userId);
   await db
     .update(users)
     .set({ referralRewarded: 1, updatedAt: now })
@@ -405,6 +615,13 @@ export async function removeVipChat(ownerUserId, chatId) {
 }
 
 export async function deleteAllUserData(userId) {
+  const user = await getUserById(userId);
+  if (user?.trialUsed) {
+    await markTrialClaimed(userId);
+  }
+  if (user?.referralRewarded) {
+    await markReferralUsed(userId);
+  }
   await db.delete(messages).where(eq(messages.ownerUserId, userId)).run();
   await db.delete(vipChats).where(eq(vipChats.ownerUserId, userId)).run();
   await db.delete(contactProfiles).where(eq(contactProfiles.ownerUserId, userId)).run();

@@ -1,58 +1,40 @@
 import { db } from 'sdk';
 import { and, eq, sql } from 'sdk/db';
 import { messages, users } from '../schema.js';
-import { RETENTION_DAYS_BY_PLAN } from '../lib/db_helpers.js';
+import { RETENTION_DAYS_BY_PLAN, isProActive } from '../lib/db_helpers.js';
 
 /**
  * Scheduled daily cleanup task (configured in tgcloud.jsonc).
- * Removes old messages respecting each user's plan retention window
- * (default: free = 30 days, pro = 365 days).
+ * Removes old messages respecting each user's active plan retention window
+ * (default: free/expired = 30 days, active pro = 365 days).
  */
 export default async function () {
   const now = Math.floor(Date.now() / 1000);
   const freeCutoff = now - RETENTION_DAYS_BY_PLAN.free * 86400;
   const proCutoff = now - RETENTION_DAYS_BY_PLAN.pro * 86400;
 
-  // Delete expired messages for free-plan users
-  const freeUsers = await db
-    .select()
-    .from(users)
-    .where(eq(users.plan, 'free'))
-    .all();
+  const allUsers = await db.select().from(users).all();
+  const activeProIds = new Set();
+  const remainingUserIds = new Set();
 
-  for (const u of freeUsers) {
+  for (const u of allUsers) {
+    remainingUserIds.add(u.userId);
+    const activePro = isProActive(u);
+    if (activePro) activeProIds.add(u.userId);
+
+    const cutoff = activePro ? proCutoff : freeCutoff;
     await db
       .delete(messages)
       .where(
         and(
           eq(messages.ownerUserId, u.userId),
-          sql`${messages.timestamp} < ${freeCutoff}`
-        )
-      )
-      .run();
-  }
-
-  // Delete expired messages for pro-plan users
-  const proUsers = await db
-    .select()
-    .from(users)
-    .where(eq(users.plan, 'pro'))
-    .all();
-
-  for (const u of proUsers) {
-    await db
-      .delete(messages)
-      .where(
-        and(
-          eq(messages.ownerUserId, u.userId),
-          sql`${messages.timestamp} < ${proCutoff}`
+          sql`${messages.timestamp} < ${cutoff}`
         )
       )
       .run();
   }
 
   // Safety sweep for any orphaned rows older than free retention window
-  const remainingUsers = new Set([...freeUsers, ...proUsers].map((u) => u.userId));
   const orphanCandidates = await db
     .select()
     .from(messages)
@@ -60,14 +42,14 @@ export default async function () {
     .all();
 
   for (const row of orphanCandidates) {
-    if (!remainingUsers.has(row.ownerUserId)) {
+    if (!remainingUserIds.has(row.ownerUserId)) {
       await db.delete(messages).where(eq(messages.id, row.id)).run();
     }
   }
 
   console.log('cleanup completed', {
-    freeUsers: freeUsers.length,
-    proUsers: proUsers.length,
+    totalUsers: allUsers.length,
+    activeProUsers: activeProIds.size,
     checkedOrphans: orphanCandidates.length,
     at: now,
   });

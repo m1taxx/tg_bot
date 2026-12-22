@@ -52,6 +52,7 @@ export const messages = table(
     senderId: integer('sender_id'),
     senderName: text('sender_name'),
     text: text('text'),
+    previousText: text('previous_text'),
     mediaType: text('media_type'),
     fileId: text('file_id'),
     timestamp: integer('timestamp').notNull(),
@@ -95,3 +96,35 @@ export const contactProfiles = table(
     index('idx_contact_profiles_lookup').on(t.ownerUserId, t.contactUserId),
   ]
 );
+
+// Tracks completed Telegram Stars payments (idempotency via charge_id + admin analytics)
+export const payments = table(
+  'payments',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    userId: integer('user_id').notNull(),
+    planId: text('plan_id').notNull(),
+    starsAmount: integer('stars_amount').notNull(),
+    days: integer('days').notNull(),
+    chargeId: text('charge_id').notNull(),
+    paidAt: integer('paid_at').notNull().default(sql`(unixepoch())`),
+  },
+  (t) => [
+    index('idx_payments_charge').on(t.chargeId),
+    index('idx_payments_paid_at').on(t.paidAt),
+  ]
+);
+
+// Survives /delete_my_data so users cannot abuse free 7-day trials or re-trigger referrals
+export const trialClaims = table('trial_claims', {
+  userId: integer('user_id').primaryKey(),
+  trialClaimedAt: integer('trial_claimed_at'),
+  referralUsedAt: integer('referral_used_at'),
+});
+
+// Small key-value store for scheduled job state (e.g. last daily digest date)
+export const botState = table('bot_state', {
+  key: text('key').primaryKey(),
+  value: text('value'),
+  updatedAt: integer('updated_at').notNull().default(sql`(unixepoch())`),
+});

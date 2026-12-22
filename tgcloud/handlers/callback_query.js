@@ -6,9 +6,15 @@ import {
   getUserById,
   listVipChats,
   getDeletionStats,
+  getAdminStats,
   toggleUserSetting,
   deleteAllUserData,
 } from '../lib/db_helpers.js';
+import {
+  isAdmin,
+  buildAdminKeyboard,
+  buildAdminStatsText,
+} from '../lib/admin.js';
 import { detectLang, normalizeLang, t } from '../lib/i18n.js';
 import { BOT_CONFIG } from '../lib/config.js';
 import {
@@ -119,6 +125,15 @@ export default async function (callbackQuery) {
   if (data === 'nav:ref') {
     const refLink = `https://t.me/${BOT_CONFIG.username}?start=ref_${user.userId}`;
     await editOrSend(strings.ref_page(refLink, BOT_CONFIG.referralBonusDays), buildMainKeyboard(strings));
+    return;
+  }
+
+  if (data.startsWith('adm:')) {
+    if (!isAdmin(callbackQuery.from.id)) return;
+    const rawPeriod = data.slice(4);
+    const period = ['24h', '7d', '30d', 'all'].includes(rawPeriod) ? rawPeriod : 'all';
+    const stats = await getAdminStats(period);
+    await editOrSend(buildAdminStatsText(stats, period), buildAdminKeyboard(period));
     return;
   }
 
