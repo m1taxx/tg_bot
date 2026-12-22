@@ -5,12 +5,14 @@ import {
   getUserByBusinessConnectionId,
   getMessageStrict,
   isVipChat,
+  isProActive,
   disableUser,
   isBotBlockedError,
 } from '../lib/db_helpers.js';
 import { isMinorTypo, buildWordDiffHtml } from '../lib/diff.js';
 import { escapeHtml, formatSenderName, truncate } from '../lib/format.js';
 import { extractMedia } from '../lib/media.js';
+import { buildPaywallKeyboard } from '../lib/ui.js';
 import { t } from '../lib/i18n.js';
 
 export default async function (message) {
@@ -64,7 +66,7 @@ export default async function (message) {
 
   const oldText = prev.text ?? '';
 
-  // Update DB with the latest version strictly scoped to the same business_connection_id
+  // Always update DB snapshot strictly scoped to the same business_connection_id
   try {
     await db
       .update(messages)
@@ -96,20 +98,33 @@ export default async function (message) {
   }
 
   const vip = await isVipChat(owner.userId, message.chat.id);
-  const diffHtml = buildWordDiffHtml(oldText, newText, {
-    old: strings.diff_fallback_old,
-    next: strings.diff_fallback_new,
-  });
-
-  const body = truncate(diffHtml, 3400);
-  const lines = [
-    strings.edited_header(escapeHtml(senderName), vip),
-    strings.chat_id_label(message.chat.id),
-    '',
-    body || escapeHtml(strings.no_text),
-  ];
+  const hasPro = isProActive(owner);
 
   try {
+    // Free / expired trial: send teaser (who/VIP/chatId), hide old/new diff
+    if (!hasPro) {
+      await api.sendMessage({
+        chat_id: owner.userChatId,
+        text: strings.locked_edited_alert(escapeHtml(senderName), message.chat.id, vip),
+        parse_mode: 'HTML',
+        reply_markup: buildPaywallKeyboard(strings),
+      });
+      return;
+    }
+
+    const diffHtml = buildWordDiffHtml(oldText, newText, {
+      old: strings.diff_fallback_old,
+      next: strings.diff_fallback_new,
+    });
+
+    const body = truncate(diffHtml, 3400);
+    const lines = [
+      strings.edited_header(escapeHtml(senderName), vip),
+      strings.chat_id_label(message.chat.id),
+      '',
+      body || escapeHtml(strings.no_text),
+    ];
+
     await api.sendMessage({
       chat_id: owner.userChatId,
       text: lines.join('\n'),

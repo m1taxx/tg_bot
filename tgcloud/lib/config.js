@@ -1,5 +1,5 @@
 // Central bot configuration.
-// Update these values once your video guide / Mini App URL are ready.
+// Update these values once your video guide / Mini App URL / channel are ready.
 
 export const BOT_CONFIG = {
   // Bot username without @
@@ -16,8 +16,11 @@ export const BOT_CONFIG = {
   // Delay (in seconds) before nudging a user who ran /start but hasn't connected yet.
   nudgeDelaySeconds: 60,
 
+  // Send expiry reminder roughly 24 hours before trial/subscription ends.
+  expiryReminderSeconds: 86400,
+
   // Monetization & referral rules
-  trialDays: 3,
+  trialDays: 7,
   referralBonusDays: 5,
   plans: {
     pro_1m: { id: 'pro_1m', stars: 129, days: 30 },

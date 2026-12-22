@@ -16,7 +16,9 @@ export const users = table(
 
     // Monetization & referral fields
     plan: text('plan').notNull().default('free'),
+    subscriptionStartedAt: integer('subscription_started_at'),
     subscriptionUntil: integer('subscription_until'),
+    expiryRemindedUntil: integer('expiry_reminded_until'),
     trialUsed: integer('trial_used').notNull().default(0),
     referredBy: integer('referred_by'),
     referralRewarded: integer('referral_rewarded').notNull().default(0),

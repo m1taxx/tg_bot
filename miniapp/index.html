@@ -475,6 +475,73 @@
       line-height: 1.4;
     }
 
+    /* Subscription progress bar (non-interactive) */
+    .sub-progress-wrap {
+      margin-top: 14px;
+      padding: 12px 13px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .sub-progress-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      margin-bottom: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sub-progress-label {
+      color: var(--text-secondary);
+    }
+
+    .sub-progress-val {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .sub-progress-val.warn {
+      color: var(--tg-amber);
+    }
+
+    .sub-progress-val.expired {
+      color: var(--tg-red);
+    }
+
+    .sub-progress {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+    }
+
+    .sub-progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--tg-blue), var(--tg-blue-bright));
+      transition: width 0.35s ease;
+    }
+
+    .sub-progress-bar.warn {
+      background: linear-gradient(90deg, #e08d10, var(--tg-amber));
+    }
+
+    .sub-progress-bar.expired {
+      background: rgba(255, 91, 91, 0.45);
+    }
+
+    .sub-progress-sub {
+      margin-top: 7px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
     .plans {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -818,6 +885,17 @@
         <div class="pro-title">Попался Pro</div>
         <div class="pro-desc" id="proDesc">Хранение истории до 365 дней, приоритетные уведомления и расширенный мониторинг чатов.</div>
 
+        <div class="sub-progress-wrap" id="subProgressWrap" style="display:none">
+          <div class="sub-progress-meta">
+            <span class="sub-progress-label" id="subProgressLabel">Осталось времени</span>
+            <span class="sub-progress-val" id="subProgressVal">—</span>
+          </div>
+          <div class="sub-progress">
+            <div class="sub-progress-bar" id="subProgressBar"></div>
+          </div>
+          <div class="sub-progress-sub" id="subProgressSub"></div>
+        </div>
+
         <div class="plans">
           <button class="plan selected" data-plan="pro_6m">
             <div class="plan-price">449 Stars</div>
@@ -1148,12 +1226,93 @@
       `).join('');
     }
 
+    function renderSubscriptionStatus(res) {
+      const proBadge = document.getElementById('proBadge');
+      const proDesc = document.getElementById('proDesc');
+      const wrap = document.getElementById('subProgressWrap');
+      const label = document.getElementById('subProgressLabel');
+      const val = document.getElementById('subProgressVal');
+      const bar = document.getElementById('subProgressBar');
+      const sub = document.getElementById('subProgressSub');
+
+      bar.classList.remove('warn', 'expired');
+      val.classList.remove('warn', 'expired');
+
+      if (res && res.isPro && res.subscriptionUntil) {
+        const untilDate = new Date(res.subscriptionUntil * 1000);
+        const untilLocal = untilDate.toLocaleString('ru-RU', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+
+        const daysLeft = Math.max(0, Number(res.daysLeft) || 0);
+        const hoursLeft = Math.max(0, Number(res.hoursLeft) || 0);
+        const pct = Math.max(0, Math.min(100, Number(res.progressPercent) || 0));
+        const isWarn = daysLeft === 0 && hoursLeft <= 24;
+
+        proBadge.textContent = `PRO до ${res.subscriptionUntilLabel || untilLocal.slice(0, 10)}`;
+        proDesc.textContent = 'Подписка активна. Повторная оплата продлит срок от текущей даты окончания.';
+
+        wrap.style.display = 'block';
+        label.textContent = isWarn ? 'Скоро закончится' : 'Осталось до продления';
+        if (daysLeft === 0 && hoursLeft === 0) {
+          val.textContent = 'Меньше часа';
+        } else {
+          val.textContent = `${daysLeft} дн. ${hoursLeft} ч.`;
+        }
+        bar.style.width = `${Math.max(4, pct)}%`;
+        sub.textContent = `Действует до ${untilLocal}`;
+
+        if (isWarn) {
+          bar.classList.add('warn');
+          val.classList.add('warn');
+        }
+        return;
+      }
+
+      if (res && res.isPro) {
+        proBadge.textContent = 'PRO активен';
+        proDesc.textContent = 'Подписка активна без ограничений.';
+        wrap.style.display = 'none';
+        return;
+      }
+
+      proBadge.textContent = 'Telegram Stars';
+      if (res && res.trialUsed) {
+        proDesc.textContent = 'Доступ к тексту, медиа и правкам приостановлен — активируй Pro, чтобы открыть архив.';
+        wrap.style.display = 'block';
+        label.textContent = 'Статус подписки';
+        val.textContent = 'Истекла';
+        val.classList.add('expired');
+        bar.style.width = '100%';
+        bar.classList.add('expired');
+        sub.textContent = 'Новые сообщения всё ещё сохраняются в архив.';
+      } else {
+        proDesc.textContent = 'Подключи бота и получи 7 дней бесплатного Pro. Далее — оплата в Telegram Stars.';
+        wrap.style.display = 'none';
+      }
+    }
+
     function loadData() {
       if (!isServerlessAvailable) {
         document.getElementById('demoBanner').style.display = 'flex';
         allItems = DEMO_ITEMS;
         renderArchive();
         renderStats(DEMO_STATS);
+        const nowSec = Math.floor(Date.now() / 1000);
+        renderSubscriptionStatus({
+          isPro: true,
+          trialUsed: true,
+          subscriptionStartedAt: nowSec - 2 * 86400,
+          subscriptionUntil: nowSec + 5 * 86400,
+          subscriptionUntilLabel: new Date((nowSec + 5 * 86400) * 1000).toLocaleDateString('ru-RU'),
+          daysLeft: 5,
+          hoursLeft: 0,
+          progressPercent: 71
+        });
         return;
       }
 
@@ -1175,17 +1334,7 @@
         const dot = document.getElementById('statusDot');
         dot.classList.toggle('off', !res.isConnected);
         document.getElementById('statusText').textContent = res.isConnected ? 'Подключён' : 'Отключён';
-        const proBadge = document.getElementById('proBadge');
-        const proDesc = document.getElementById('proDesc');
-        if (res.isPro) {
-          proBadge.textContent = res.subscriptionUntilLabel
-            ? `PRO до ${res.subscriptionUntilLabel}`
-            : 'PRO активен';
-          proDesc.textContent = 'Подписка активна. Повторная оплата продлит срок от текущей даты окончания.';
-        } else {
-          proBadge.textContent = 'Telegram Stars';
-          proDesc.textContent = 'Хранение истории до 365 дней, приоритетные уведомления и расширенный мониторинг чатов.';
-        }
+        renderSubscriptionStatus(res);
         renderStats(res.stats);
       });
     }

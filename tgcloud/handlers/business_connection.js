@@ -1,4 +1,4 @@
-import { api } from 'sdk';
+import { api, tasks } from 'sdk';
 import {
   upsertBusinessConnection,
   grantProDays,
@@ -24,13 +24,20 @@ export default async function (businessConnection) {
     return;
   }
 
-  // Auto-grant Pro trial once on first connection
+  // Auto-grant 7-day Pro trial once on first connection
   let text = strings.connected_ok;
   if (!user.trialUsed) {
     const updated = await grantProDays(user.userId, BOT_CONFIG.trialDays, { markTrialUsed: true });
     if (updated) {
       user = updated;
       text += `\n\n${strings.trial_activated(BOT_CONFIG.trialDays, formatDateShort(updated.subscriptionUntil))}`;
+
+      // Schedule reminder roughly 1 day before trial ends (Serverless tasks queue)
+      const now = Math.floor(Date.now() / 1000);
+      const delay = Math.max(60, updated.subscriptionUntil - now - BOT_CONFIG.expiryReminderSeconds);
+      await tasks
+        .enqueue('expiry_reminder', { userId: updated.userId }, { delay })
+        .catch(() => {});
     }
   }
 

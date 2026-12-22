@@ -116,6 +116,12 @@ export default async function (callbackQuery) {
     return;
   }
 
+  if (data === 'nav:ref') {
+    const refLink = `https://t.me/${BOT_CONFIG.username}?start=ref_${user.userId}`;
+    await editOrSend(strings.ref_page(refLink, BOT_CONFIG.referralBonusDays), buildMainKeyboard(strings));
+    return;
+  }
+
   if (data === 'buy:pro_1m' || data === 'buy:pro_6m') {
     const planId = data.slice(4);
     const plan = BOT_CONFIG.plans[planId];

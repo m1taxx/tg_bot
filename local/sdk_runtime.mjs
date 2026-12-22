@@ -23,7 +23,9 @@ sqlite.exec(`
     created_at INTEGER NOT NULL DEFAULT (unixepoch()),
     updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
     plan TEXT NOT NULL DEFAULT 'free',
+    subscription_started_at INTEGER,
     subscription_until INTEGER,
+    expiry_reminded_until INTEGER,
     trial_used INTEGER NOT NULL DEFAULT 0,
     referred_by INTEGER,
     referral_rewarded INTEGER NOT NULL DEFAULT 0,
@@ -81,6 +83,8 @@ sqlite.exec(`
 // Safe incremental column migrations for existing local bot.sqlite
 for (const colDef of [
   'nudge_sent INTEGER NOT NULL DEFAULT 0',
+  'subscription_started_at INTEGER',
+  'expiry_reminded_until INTEGER',
   'referral_rewarded INTEGER NOT NULL DEFAULT 0',
   'notify_deleted INTEGER NOT NULL DEFAULT 1',
   'notify_edited INTEGER NOT NULL DEFAULT 1',

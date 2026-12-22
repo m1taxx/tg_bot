@@ -5,11 +5,13 @@ import {
   getUserByBusinessConnectionId,
   getMessageStrict,
   isVipChat,
+  isProActive,
   disableUser,
   isBotBlockedError,
 } from '../lib/db_helpers.js';
 import { escapeHtml, formatDuration, truncate } from '../lib/format.js';
 import { sendAlertWithMedia } from '../lib/media.js';
+import { buildPaywallKeyboard } from '../lib/ui.js';
 import { t } from '../lib/i18n.js';
 
 export default async function (deletedEvent) {
@@ -34,6 +36,7 @@ export default async function (deletedEvent) {
   const strings = t(owner.lang);
   const now = Math.floor(Date.now() / 1000);
   const vip = await isVipChat(owner.userId, chatId);
+  const hasPro = isProActive(owner);
   const isBulk = deletedEvent.message_ids.length >= 5;
 
   if (isBulk && owner.notifyBulkDelete !== 0) {
@@ -42,6 +45,7 @@ export default async function (deletedEvent) {
         chat_id: owner.userChatId,
         text: strings.bulk_deleted_alert(deletedEvent.message_ids.length, chatId, vip),
         parse_mode: 'HTML',
+        reply_markup: hasPro ? undefined : buildPaywallKeyboard(strings),
       });
     } catch (err) {
       if (isBotBlockedError(err)) {
@@ -59,7 +63,7 @@ export default async function (deletedEvent) {
         continue;
       }
 
-      // Mark message deleted with deletion timestamp for stats/retention
+      // Always persist deletion in DB so data stays intact when user activates Pro
       await db
         .update(messages)
         .set({ isDeleted: 1, deletedAt: now })
@@ -78,6 +82,17 @@ export default async function (deletedEvent) {
       const lifetimeSec = Math.max(0, now - (saved.timestamp || now));
       const lifetimeStr = formatDuration(lifetimeSec, strings);
       const sender = escapeHtml(saved.senderName || strings.unknown_user);
+
+      // Free / expired trial: send teaser (who/when/VIP), hide message text & media
+      if (!hasPro) {
+        await api.sendMessage({
+          chat_id: owner.userChatId,
+          text: strings.locked_deleted_alert(sender, lifetimeStr, chatId, vip, Boolean(saved.mediaType)),
+          parse_mode: 'HTML',
+          reply_markup: buildPaywallKeyboard(strings),
+        });
+        continue;
+      }
 
       const parts = [
         strings.deleted_header(sender, vip),

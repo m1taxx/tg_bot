@@ -18,7 +18,7 @@ const DICT = {
   ru: {
     welcome: (name, botUsername) =>
       `<b>Попался — привет, ${name}!</b>\n\n` +
-      `Сохраняю <b>удалённые и изменённые</b> сообщения, а также <b>исчезающие фото и видео</b> (не открывай — свайпни влево и ответь <code>.</code>). Telegram Premium не нужен.\n\n` +
+      `Сохраняю <b>удалённые и изменённые</b> сообщения, а также <b>исчезающие фото и видео</b>. Telegram Premium не нужен.\n\n` +
       `1. Нажми <b>«Подключить»</b> ниже (откроется профиль)\n` +
       `2. Открой <b>Автоматизация чатов</b> (или <b>Telegram Business → Чат-боты</b>)\n` +
       `3. Нажми, чтобы скопировать, и вставь: <code>@${botUsername}</code> → <b>Добавить</b>\n` +
@@ -58,6 +58,9 @@ const DICT = {
     btn_lang: '🌐 Язык',
     btn_buy_1m: (stars) => `⭐ 1 месяц — ${stars} Stars`,
     btn_buy_6m: (stars) => `⭐ 6 месяцев — ${stars} Stars`,
+    btn_unlock_pro: (stars) => `🔓 Открыть Pro (${stars} ⭐)`,
+    btn_invite_friend: (days) => `🎁 +${days} дн. за друга`,
+    btn_renew_pro: '⭐ Продлить Pro',
     pro_page: (isPro, untilDate, refLink, bonusDays) =>
       `💎 <b>Попался Pro</b>\n\n` +
       (isPro
@@ -83,6 +86,29 @@ const DICT = {
     payment_success: (days, untilDate) =>
       `✅ <b>Оплата прошла!</b>\n` +
       `Добавлено <b>+${days} дн. Pro</b>. Подписка активна до <b>${untilDate}</b>.`,
+    expiry_reminder_text: (dateStr) =>
+      `⏳ <b>Подписка Pro скоро закончится</b>\n\n` +
+      `Примерно через день (<b>${dateStr}</b>) закончится твой период Pro. После этого бот продолжит сохранять сообщения в архив, но текст, медиа и правки будут скрыты.\n\n` +
+      `Продли подписку или пригласи друга, чтобы не потерять доступ.`,
+    locked_deleted_alert: (sender, lifetimeStr, chatId, isVip, hasMedia) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🔒 <b>Удалено сообщение</b> — ${sender}\n` +
+      `⏱ Передумал(а) за <b>${lifetimeStr}</b>\n` +
+      `ID чата: <code>${chatId}</code>\n\n` +
+      (hasMedia
+        ? `📎 Содержимое и медиа скрыты. Сообщение уже сохранено в архиве — активируй Pro, чтобы открыть.`
+        : `Содержимое скрыто. Сообщение уже сохранено в архиве — активируй Pro, чтобы прочитать.`),
+    locked_edited_alert: (sender, chatId, isVip) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🔒 <b>Изменено сообщение</b> — ${sender}\n` +
+      `ID чата: <code>${chatId}</code>\n\n` +
+      `Текст «было / стало» скрыт. Правка уже сохранена в архиве — активируй Pro, чтобы посмотреть.`,
+    locked_reply_media_alert: (sender, chatId, mediaType) =>
+      `🔒 <b>Исчезающее медиа (${mediaType})</b> — ${sender}\n` +
+      `ID чата: <code>${chatId}</code>\n\n` +
+      `Пересылка медиа доступна на тарифе Pro. Активируй Pro или пригласи друга.`,
+    locked_profile_alert: (chatId) =>
+      `🔒 <b>Собеседник изменил профиль</b>\n` +
+      `ID чата: <code>${chatId}</code>\n\n` +
+      `Новое имя или @username скрыты. Активируй Pro, чтобы видеть изменения.`,
     settings_title:
       '⚙️ <b>Настройки уведомлений</b>\n\n' +
       'Нажми на пункт, чтобы включить или выключить:',
@@ -167,7 +193,7 @@ const DICT = {
   ua: {
     welcome: (name, botUsername) =>
       `<b>Попався — привіт, ${name}!</b>\n\n` +
-      `Зберігаю <b>видалені та змінені</b> повідомлення, а також <b>фото й відео, що зникають</b> (не відкривай — свайпни вліво й відповідай <code>.</code>). Telegram Premium не потрібен.\n\n` +
+      `Зберігаю <b>видалені та змінені</b> повідомлення, а також <b>фото й відео, що зникають</b>. Telegram Premium не потрібен.\n\n` +
       `1. Натисни <b>«Підключити»</b> нижче (відкриється профіль)\n` +
       `2. Відкрий <b>Автоматизація чатів</b> (або <b>Telegram Business → Чат-боти</b>)\n` +
       `3. Натисни, щоб скопіювати, і встав: <code>@${botUsername}</code> → <b>Додати</b>\n` +
@@ -207,6 +233,9 @@ const DICT = {
     btn_lang: '🌐 Мова',
     btn_buy_1m: (stars) => `⭐ 1 місяць — ${stars} Stars`,
     btn_buy_6m: (stars) => `⭐ 6 місяців — ${stars} Stars`,
+    btn_unlock_pro: (stars) => `🔓 Відкрити Pro (${stars} ⭐)`,
+    btn_invite_friend: (days) => `🎁 +${days} дн. за друга`,
+    btn_renew_pro: '⭐ Продовжити Pro',
     pro_page: (isPro, untilDate, refLink, bonusDays) =>
       `💎 <b>Попався Pro</b>\n\n` +
       (isPro
@@ -232,6 +261,29 @@ const DICT = {
     payment_success: (days, untilDate) =>
       `✅ <b>Оплата пройшла!</b>\n` +
       `Додано <b>+${days} дн. Pro</b>. Підписка активна до <b>${untilDate}</b>.`,
+    expiry_reminder_text: (dateStr) =>
+      `⏳ <b>Підписка Pro скоро закінчиться</b>\n\n` +
+      `Приблизно через день (<b>${dateStr}</b>) закінчиться твій період Pro. Після цього бот продовжить зберігати повідомлення в архів, але текст, медіа та правки будуть приховані.\n\n` +
+      `Продовж підписку або запроси друга, щоб не втратити доступ.`,
+    locked_deleted_alert: (sender, lifetimeStr, chatId, isVip, hasMedia) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🔒 <b>Видалено повідомлення</b> — ${sender}\n` +
+      `⏱ Передумав(ла) за <b>${lifetimeStr}</b>\n` +
+      `ID чату: <code>${chatId}</code>\n\n` +
+      (hasMedia
+        ? `📎 Вміст і медіа приховані. Повідомлення вже збережено в архіві — активуй Pro, щоб відкрити.`
+        : `Вміст приховано. Повідомлення вже збережено в архіві — активуй Pro, щоб прочитати.`),
+    locked_edited_alert: (sender, chatId, isVip) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🔒 <b>Змінено повідомлення</b> — ${sender}\n` +
+      `ID чату: <code>${chatId}</code>\n\n` +
+      `Текст «було / стало» приховано. Правка вже збережена в архіві — активуй Pro, щоб подивитись.`,
+    locked_reply_media_alert: (sender, chatId, mediaType) =>
+      `🔒 <b>Медіа, що зникає (${mediaType})</b> — ${sender}\n` +
+      `ID чату: <code>${chatId}</code>\n\n` +
+      `Пересилання медіа доступне на тарифі Pro. Активуй Pro або запроси друга.`,
+    locked_profile_alert: (chatId) =>
+      `🔒 <b>Співрозмовник змінив профіль</b>\n` +
+      `ID чату: <code>${chatId}</code>\n\n` +
+      `Нове імʼя або @username приховані. Активуй Pro, щоб бачити зміни.`,
     settings_title:
       '⚙️ <b>Налаштування сповіщень</b>\n\n' +
       'Натисни на пункт, щоб увімкнути або вимкнути:',
@@ -316,7 +368,7 @@ const DICT = {
   en: {
     welcome: (name, botUsername) =>
       `<b>Popalsya — hi, ${name}!</b>\n\n` +
-      `I save <b>deleted & edited</b> messages plus <b>disappearing photos/videos</b> (don't open — swipe left and reply with <code>.</code>). No Telegram Premium required.\n\n` +
+      `I save <b>deleted & edited</b> messages plus <b>disappearing photos/videos</b>. No Telegram Premium required.\n\n` +
       `1. Tap <b>Connect</b> below (opens your profile)\n` +
       `2. Open <b>Chat Automation</b> (or <b>Telegram Business → Chatbots</b>)\n` +
       `3. Tap to copy and paste: <code>@${botUsername}</code> → <b>Add</b>\n` +
@@ -356,6 +408,9 @@ const DICT = {
     btn_lang: '🌐 Language',
     btn_buy_1m: (stars) => `⭐ 1 month — ${stars} Stars`,
     btn_buy_6m: (stars) => `⭐ 6 months — ${stars} Stars`,
+    btn_unlock_pro: (stars) => `🔓 Unlock Pro (${stars} ⭐)`,
+    btn_invite_friend: (days) => `🎁 +${days}d per friend`,
+    btn_renew_pro: '⭐ Renew Pro',
     pro_page: (isPro, untilDate, refLink, bonusDays) =>
       `💎 <b>Popalsya Pro</b>\n\n` +
       (isPro
@@ -381,6 +436,29 @@ const DICT = {
     payment_success: (days, untilDate) =>
       `✅ <b>Payment received!</b>\n` +
       `Added <b>+${days} days of Pro</b>. Active until <b>${untilDate}</b>.`,
+    expiry_reminder_text: (dateStr) =>
+      `⏳ <b>Your Pro subscription is ending soon</b>\n\n` +
+      `In about a day (<b>${dateStr}</b>), your Pro period ends. The bot will keep saving messages to your archive, but text, media, and edit diffs will be hidden.\n\n` +
+      `Renew now or invite a friend to keep full access.`,
+    locked_deleted_alert: (sender, lifetimeStr, chatId, isVip, hasMedia) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🔒 <b>Message deleted</b> — ${sender}\n` +
+      `⏱ Changed mind in <b>${lifetimeStr}</b>\n` +
+      `Chat ID: <code>${chatId}</code>\n\n` +
+      (hasMedia
+        ? `📎 Content & media hidden. Already saved in your archive — unlock Pro to view.`
+        : `Content hidden. Already saved in your archive — unlock Pro to read.`),
+    locked_edited_alert: (sender, chatId, isVip) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🔒 <b>Message edited</b> — ${sender}\n` +
+      `Chat ID: <code>${chatId}</code>\n\n` +
+      `Before/after text is hidden. Already saved in your archive — unlock Pro to inspect.`,
+    locked_reply_media_alert: (sender, chatId, mediaType) =>
+      `🔒 <b>Disappearing media (${mediaType})</b> — ${sender}\n` +
+      `Chat ID: <code>${chatId}</code>\n\n` +
+      `Media forwarding requires Pro. Activate Pro or invite a friend.`,
+    locked_profile_alert: (chatId) =>
+      `🔒 <b>Contact updated profile</b>\n` +
+      `Chat ID: <code>${chatId}</code>\n\n` +
+      `New name or @username is hidden. Unlock Pro to see changes.`,
     settings_title:
       '⚙️ <b>Notification settings</b>\n\n' +
       'Tap an item to toggle it on or off:',

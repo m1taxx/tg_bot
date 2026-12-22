@@ -27,6 +27,43 @@ export function formatDateShort(unixSec) {
   return `${dd}.${mm}.${yyyy}`;
 }
 
+export function getSubscriptionProgress(user) {
+  const pro = isProActive(user);
+  const now = Math.floor(Date.now() / 1000);
+  const until = user?.subscriptionUntil || null;
+  const startedAt = user?.subscriptionStartedAt || null;
+
+  if (!pro || !until) {
+    return {
+      isPro: pro,
+      subscriptionStartedAt: startedAt,
+      subscriptionUntil: until,
+      remainingSec: 0,
+      daysLeft: 0,
+      hoursLeft: 0,
+      progressPercent: 0,
+    };
+  }
+
+  const remainingSec = Math.max(0, until - now);
+  const daysLeft = Math.floor(remainingSec / 86400);
+  const hoursLeft = Math.floor((remainingSec % 86400) / 3600);
+
+  let totalSpan = startedAt && until > startedAt ? until - startedAt : BOT_CONFIG.trialDays * 86400;
+  if (remainingSec > totalSpan) totalSpan = remainingSec;
+  const progressPercent = Math.max(2, Math.min(100, Math.round((remainingSec / totalSpan) * 100)));
+
+  return {
+    isPro: true,
+    subscriptionStartedAt: startedAt,
+    subscriptionUntil: until,
+    remainingSec,
+    daysLeft,
+    hoursLeft,
+    progressPercent,
+  };
+}
+
 export function isBotBlockedError(err) {
   const code = err?.error_code ?? err?.code;
   const descText = String(err?.description || err?.message || '').toLowerCase();
@@ -65,7 +102,9 @@ export async function ensureUser({ userId, userChatId, lang = 'ru', referredBy =
       isEnabled: 0,
       lang,
       plan: 'free',
+      subscriptionStartedAt: null,
       subscriptionUntil: null,
+      expiryRemindedUntil: null,
       trialUsed: 0,
       referredBy: referredBy && referredBy !== userId ? referredBy : null,
       referralRewarded: 0,
@@ -112,7 +151,9 @@ export async function upsertBusinessConnection(conn, fallbackLang = 'ru') {
       isEnabled,
       lang: fallbackLang,
       plan: 'free',
+      subscriptionStartedAt: null,
       subscriptionUntil: null,
+      expiryRemindedUntil: null,
       trialUsed: 0,
       referredBy: null,
       referralRewarded: 0,
@@ -134,11 +175,14 @@ export async function grantProDays(userId, days, { markTrialUsed = false } = {})
   const user = await getUserById(userId);
   if (!user) return null;
   const now = Math.floor(Date.now() / 1000);
-  const baseUntil = user.subscriptionUntil && user.subscriptionUntil > now ? user.subscriptionUntil : now;
+  const hasActive = user.subscriptionUntil && user.subscriptionUntil > now;
+  const baseUntil = hasActive ? user.subscriptionUntil : now;
   const newUntil = baseUntil + Math.max(1, Number(days) || 0) * 86400;
   const patch = {
     plan: 'pro',
+    subscriptionStartedAt: hasActive && user.subscriptionStartedAt ? user.subscriptionStartedAt : now,
     subscriptionUntil: newUntil,
+    expiryRemindedUntil: null,
     updatedAt: now,
   };
   if (markTrialUsed) {
@@ -146,6 +190,32 @@ export async function grantProDays(userId, days, { markTrialUsed = false } = {})
   }
   await db.update(users).set(patch).where(eq(users.userId, userId)).run();
   return getUserById(userId);
+}
+
+export async function markExpiryReminded(userId, untilTs) {
+  const now = Math.floor(Date.now() / 1000);
+  await db
+    .update(users)
+    .set({ expiryRemindedUntil: untilTs, updatedAt: now })
+    .where(eq(users.userId, userId))
+    .run();
+}
+
+export async function findUsersDueForExpiryReminder(windowSec = BOT_CONFIG.expiryReminderSeconds) {
+  const now = Math.floor(Date.now() / 1000);
+  const upper = now + windowSec;
+  const rows = await db
+    .select()
+    .from(users)
+    .where(
+      and(
+        eq(users.plan, 'pro'),
+        sql`${users.subscriptionUntil} > ${now}`,
+        sql`${users.subscriptionUntil} <= ${upper}`
+      )
+    )
+    .all();
+  return rows.filter((u) => u.expiryRemindedUntil !== u.subscriptionUntil);
 }
 
 /**
@@ -159,7 +229,6 @@ export async function grantReferralRewardIfEligible(connectedUser) {
     return null;
   }
   const now = Math.floor(Date.now() / 1000);
-  // Mark rewarded first to avoid double-grants on quick reconnects
   await db
     .update(users)
     .set({ referralRewarded: 1, updatedAt: now })
@@ -207,10 +276,6 @@ export async function toggleUserSetting(userId, fieldKey) {
   return getUserById(userId);
 }
 
-/**
- * Tracks a contact's name / username strictly isolated by ownerUserId.
- * Returns { oldProfile, newProfile, nameChanged, usernameChanged } on change, else null.
- */
 export async function upsertAndDetectProfileChange(ownerUserId, fromUser) {
   if (!fromUser?.id || fromUser.id === ownerUserId) return null;
   const firstName = fromUser.first_name || '';

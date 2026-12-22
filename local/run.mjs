@@ -1,6 +1,6 @@
 // Local long-polling runner that executes the exact same tgcloud/ handlers & tasks.
 // Run:
-//   $env:BOT_TOKEN="YOUR_NEW_TOKEN"; npm run dev:local
+//   $env:BOT_TOKEN="YOUR_NEW_TOKEN"; node --import ./local/register.mjs local/run.mjs
 
 import { api } from 'sdk';
 import onMessage from '../tgcloud/handlers/message.js';
@@ -11,6 +11,8 @@ import onEditedBusinessMessage from '../tgcloud/handlers/edited_business_message
 import onDeletedBusinessMessages from '../tgcloud/handlers/deleted_business_messages.js';
 import onPreCheckoutQuery from '../tgcloud/handlers/pre_checkout_query.js';
 import runCleanup from '../tgcloud/tasks/cleanup.js';
+import runExpiryReminder from '../tgcloud/tasks/expiry_reminder.js';
+import { findUsersDueForExpiryReminder } from '../tgcloud/lib/db_helpers.js';
 
 const TOKEN = process.env.BOT_TOKEN;
 if (!TOKEN) {
@@ -43,6 +45,17 @@ async function dispatch(update) {
   if (update.deleted_business_messages) return onDeletedBusinessMessages(update.deleted_business_messages, ctx);
 }
 
+async function sweepExpiryReminders() {
+  try {
+    const due = await findUsersDueForExpiryReminder();
+    for (const u of due) {
+      await runExpiryReminder({ userId: u.userId });
+    }
+  } catch (err) {
+    console.error('expiry reminder sweep error:', err?.message || err);
+  }
+}
+
 async function main() {
   const me = await api.getMe();
   console.log(`Started @${me.username} (can_connect_to_business=${Boolean(me.can_connect_to_business)})`);
@@ -54,6 +67,10 @@ async function main() {
   setInterval(() => {
     runCleanup().catch((e) => console.error('cleanup error:', e?.message || e));
   }, 86400 * 1000);
+
+  // Check for expiring trials/subscriptions (~24h left) on boot and every 10 minutes
+  sweepExpiryReminders();
+  setInterval(sweepExpiryReminders, 10 * 60 * 1000);
 
   let offset = 0;
   while (true) {

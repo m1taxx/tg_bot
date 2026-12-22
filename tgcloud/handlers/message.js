@@ -47,10 +47,21 @@ export default async function (message) {
         lang: detectedLang,
       }));
     const updated = await grantProDays(user.userId, plan.days);
-    const strings = t((updated || user).lang);
+    const activeUser = updated || user;
+
+    // Schedule reminder roughly 1 day before the paid subscription ends
+    if (activeUser.subscriptionUntil) {
+      const now = Math.floor(Date.now() / 1000);
+      const delay = Math.max(60, activeUser.subscriptionUntil - now - BOT_CONFIG.expiryReminderSeconds);
+      await tasks
+        .enqueue('expiry_reminder', { userId: activeUser.userId }, { delay })
+        .catch(() => {});
+    }
+
+    const strings = t(activeUser.lang);
     await api.sendMessage({
       chat_id: message.chat.id,
-      text: strings.payment_success(plan.days, formatDateShort((updated || user).subscriptionUntil)),
+      text: strings.payment_success(plan.days, formatDateShort(activeUser.subscriptionUntil)),
       parse_mode: 'HTML',
       reply_markup: buildMainKeyboard(strings),
     });

@@ -46,6 +46,32 @@ export function buildMainKeyboard(strings) {
   return { inline_keyboard: rows };
 }
 
+export function buildPaywallKeyboard(strings) {
+  return {
+    inline_keyboard: [
+      [
+        { text: strings.btn_unlock_pro(BOT_CONFIG.plans.pro_1m.stars), callback_data: 'nav:pro' },
+      ],
+      [
+        { text: strings.btn_invite_friend(BOT_CONFIG.referralBonusDays), callback_data: 'nav:ref' },
+      ],
+    ],
+  };
+}
+
+export function buildExpiryReminderKeyboard(strings) {
+  return {
+    inline_keyboard: [
+      [
+        { text: strings.btn_renew_pro, callback_data: 'nav:pro' },
+      ],
+      [
+        { text: strings.btn_invite_friend(BOT_CONFIG.referralBonusDays), callback_data: 'nav:ref' },
+      ],
+    ],
+  };
+}
+
 export function buildSettingsKeyboard(user, strings) {
   const flag = (val) => (val === 0 ? '⬜' : '✅');
   return {

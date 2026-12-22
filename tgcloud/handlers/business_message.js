@@ -4,16 +4,18 @@ import {
   getUserByBusinessConnectionId,
   getMessageStrict,
   upsertAndDetectProfileChange,
+  isProActive,
   disableUser,
   isBotBlockedError,
 } from '../lib/db_helpers.js';
 import { escapeHtml, formatSenderName } from '../lib/format.js';
 import { extractMedia, sendAlertWithMedia } from '../lib/media.js';
+import { buildPaywallKeyboard } from '../lib/ui.js';
 import { t } from '../lib/i18n.js';
 
 const SAVE_TRIGGERS = new Set(['.', '!', '+', 'save', 'сохр', 'збережи']);
 
-async function trySaveReplyMedia(message, owner, strings) {
+async function trySaveReplyMedia(message, owner, hasPro, strings) {
   const reply = message.reply_to_message;
   if (!reply) return;
 
@@ -30,17 +32,28 @@ async function trySaveReplyMedia(message, owner, strings) {
   if (!isProtected && !isQuickTrigger) return;
 
   const replySender = escapeHtml(formatSenderName(reply.from, strings.unknown_user));
-  const lines = [
-    strings.reply_saved_header(replySender),
-    strings.chat_id_label(message.chat.id),
-    strings.media_label(mediaType),
-  ];
-  const caption = reply.caption ? escapeHtml(reply.caption) : '';
-  if (caption) {
-    lines.push('', caption);
-  }
 
   try {
+    if (!hasPro) {
+      await api.sendMessage({
+        chat_id: owner.userChatId,
+        text: strings.locked_reply_media_alert(replySender, message.chat.id, mediaType),
+        parse_mode: 'HTML',
+        reply_markup: buildPaywallKeyboard(strings),
+      });
+      return;
+    }
+
+    const lines = [
+      strings.reply_saved_header(replySender),
+      strings.chat_id_label(message.chat.id),
+      strings.media_label(mediaType),
+    ];
+    const caption = reply.caption ? escapeHtml(reply.caption) : '';
+    if (caption) {
+      lines.push('', caption);
+    }
+
     await sendAlertWithMedia(
       owner.userChatId,
       lines.join('\n'),
@@ -68,23 +81,33 @@ export default async function (message) {
   }
 
   const strings = t(owner.lang);
+  const hasPro = isProActive(owner);
 
   // Detect contact name/username changes when profile monitor is enabled
   if (owner.notifyProfileChange !== 0 && message.from?.id && message.from.id !== owner.userId) {
     try {
       const change = await upsertAndDetectProfileChange(owner.userId, message.from);
       if (change) {
-        const fullName = (p) => [p.firstName, p.lastName].filter(Boolean).join(' ').trim();
-        const oldName = escapeHtml(fullName(change.oldProfile));
-        const newName = escapeHtml(fullName(change.newProfile));
-        const oldUser = escapeHtml(change.oldProfile.username || '');
-        const newUser = escapeHtml(change.newProfile.username || '');
-        await api.sendMessage({
-          chat_id: owner.userChatId,
-          text: strings.profile_changed_alert(oldName, newName, oldUser, newUser, message.chat.id),
-          parse_mode: 'HTML',
-          disable_web_page_preview: true,
-        });
+        if (!hasPro) {
+          await api.sendMessage({
+            chat_id: owner.userChatId,
+            text: strings.locked_profile_alert(message.chat.id),
+            parse_mode: 'HTML',
+            reply_markup: buildPaywallKeyboard(strings),
+          });
+        } else {
+          const fullName = (p) => [p.firstName, p.lastName].filter(Boolean).join(' ').trim();
+          const oldName = escapeHtml(fullName(change.oldProfile));
+          const newName = escapeHtml(fullName(change.newProfile));
+          const oldUser = escapeHtml(change.oldProfile.username || '');
+          const newUser = escapeHtml(change.newProfile.username || '');
+          await api.sendMessage({
+            chat_id: owner.userChatId,
+            text: strings.profile_changed_alert(oldName, newName, oldUser, newUser, message.chat.id),
+            parse_mode: 'HTML',
+            disable_web_page_preview: true,
+          });
+        }
       }
     } catch (err) {
       if (isBotBlockedError(err)) {
@@ -96,7 +119,7 @@ export default async function (message) {
   }
 
   // Attempt to capture disappearing/protected media when owner replies to it.
-  await trySaveReplyMedia(message, owner, strings);
+  await trySaveReplyMedia(message, owner, hasPro, strings);
 
   const { mediaType, fileId } = extractMedia(message);
   const textContent = message.text ?? message.caption ?? null;

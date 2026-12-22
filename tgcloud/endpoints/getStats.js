@@ -2,17 +2,31 @@ import {
   getDeletionStats,
   getUserById,
   listVipChats,
-  isProActive,
+  getSubscriptionProgress,
   formatDateShort,
 } from '../lib/db_helpers.js';
 
 /**
- * Returns mini-Wrapped deletion statistics and account metadata for the Mini App.
+ * Returns mini-Wrapped deletion statistics and subscription progress for the Mini App.
  * Called via: Telegram.WebApp.Serverless.call('getStats', { days: 7 | 30 })
  */
 export default async function (input, ctx) {
   const userId = ctx.initData?.user?.id;
-  if (!userId) return { plan: 'free', isPro: false, subscriptionUntil: null, isConnected: false, stats: null };
+  if (!userId) {
+    return {
+      plan: 'free',
+      isPro: false,
+      trialUsed: false,
+      subscriptionStartedAt: null,
+      subscriptionUntil: null,
+      subscriptionUntilLabel: null,
+      daysLeft: 0,
+      hoursLeft: 0,
+      progressPercent: 0,
+      isConnected: false,
+      stats: null,
+    };
+  }
 
   const days = Number(input?.days) === 30 ? 30 : 7;
   const [user, stats, vips] = await Promise.all([
@@ -21,13 +35,18 @@ export default async function (input, ctx) {
     listVipChats(userId),
   ]);
 
-  const pro = isProActive(user);
+  const progress = getSubscriptionProgress(user);
 
   return {
-    plan: pro ? 'pro' : 'free',
-    isPro: pro,
-    subscriptionUntil: pro && user?.subscriptionUntil ? user.subscriptionUntil : null,
-    subscriptionUntilLabel: pro && user?.subscriptionUntil ? formatDateShort(user.subscriptionUntil) : null,
+    plan: progress.isPro ? 'pro' : 'free',
+    isPro: progress.isPro,
+    trialUsed: Boolean(user?.trialUsed),
+    subscriptionStartedAt: progress.subscriptionStartedAt,
+    subscriptionUntil: progress.subscriptionUntil,
+    subscriptionUntilLabel: progress.subscriptionUntil ? formatDateShort(progress.subscriptionUntil) : null,
+    daysLeft: progress.daysLeft,
+    hoursLeft: progress.hoursLeft,
+    progressPercent: progress.progressPercent,
     isConnected: Boolean(user?.isEnabled && user?.businessConnectionId),
     vipCount: vips.length,
     days,
