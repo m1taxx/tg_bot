@@ -113,17 +113,25 @@ export default async function (message) {
       return;
     }
 
-    const diffHtml = buildWordDiffHtml(oldText, newText, {
+    const safeOld = truncate(oldText, 1400);
+    const safeNew = truncate(newText, 1400);
+    let diffHtml = buildWordDiffHtml(safeOld, safeNew, {
       old: strings.diff_fallback_old,
       next: strings.diff_fallback_new,
     });
 
-    const body = truncate(diffHtml, 3400);
+    // If HTML tags pushed the message past Telegram's safe limit, fall back to clean non-sliced blocks
+    if (diffHtml.length > 3600) {
+      diffHtml =
+        `<b>${escapeHtml(strings.diff_fallback_old)}</b>\n<s>${escapeHtml(truncate(oldText, 1200))}</s>\n\n` +
+        `<b>${escapeHtml(strings.diff_fallback_new)}</b>\n<b>${escapeHtml(truncate(newText, 1200))}</b>`;
+    }
+
     const lines = [
       strings.edited_header(escapeHtml(senderName), vip),
       strings.chat_id_label(message.chat.id),
       '',
-      body || escapeHtml(strings.no_text),
+      diffHtml || escapeHtml(strings.no_text),
     ];
 
     await api.sendMessage({

@@ -1194,7 +1194,7 @@
             <div class="sheet-kv"><span>Chat ID</span><span>${item.chatId}</span></div>
             <div class="sheet-kv"><span>Отправлено</span><span>${fmtTime(item.timestamp)}</span></div>
             ${item.deletedAt ? `<div class="sheet-kv"><span>Удалено</span><span>${fmtTime(item.deletedAt)} (${fmtDur(item.lifetimeSec)})</span></div>` : ''}
-            ${item.mediaType ? `<div class="sheet-kv"><span>Тип файла</span><span>${MEDIA_LABEL[item.mediaType] || item.mediaType}</span></div>` : ''}
+            ${item.mediaType ? `<div class="sheet-kv"><span>Тип файла</span><span>${esc(MEDIA_LABEL[item.mediaType] || item.mediaType)}</span></div>` : ''}
             ${bodyHtml}
           `;
           document.getElementById('modalBackdrop').classList.add('open');

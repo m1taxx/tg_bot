@@ -14,9 +14,15 @@ export default async function (input, ctx) {
     return { ok: false, error: 'Unauthorized' };
   }
 
-  const rawPlan = String(input?.planId || input?.plan || 'pro_6m').toLowerCase();
-  const planId = rawPlan === '1m' || rawPlan === 'pro_1m' ? 'pro_1m' : 'pro_6m';
-  const plan = BOT_CONFIG.plans[planId];
+  const rawPlan = String(input?.planId || input?.plan || '').trim().toLowerCase();
+  const PLAN_ALIASES = {
+    '1m': 'pro_1m',
+    pro_1m: 'pro_1m',
+    '6m': 'pro_6m',
+    pro_6m: 'pro_6m',
+  };
+  const planId = PLAN_ALIASES[rawPlan];
+  const plan = planId ? BOT_CONFIG.plans[planId] : null;
   if (!plan) {
     return { ok: false, error: 'Invalid plan' };
   }

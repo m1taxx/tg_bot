@@ -47,6 +47,7 @@ export default async function (message) {
     const [planId, targetUserIdRaw] = String(payment.invoice_payload || '').split(':');
     const plan = BOT_CONFIG.plans[planId];
     if (!plan || payment.currency !== 'XTR') return;
+    if (Number(payment.total_amount) !== plan.stars) return;
 
     const targetUserId = Number(targetUserIdRaw) || message.from.id;
     const user =

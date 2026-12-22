@@ -1,6 +1,6 @@
 import { db } from 'sdk';
 import { eq, and, desc, sql } from 'sdk/db';
-import { users, messages, vipChats, contactProfiles } from '../schema.js';
+import { users, messages, vipChats, contactProfiles, payments, trialClaims, botState } from '../schema.js';
 import { BOT_CONFIG } from './config.js';
 
 export const RETENTION_DAYS_BY_PLAN = {
@@ -265,17 +265,25 @@ export async function recordPayment({ userId, planId, starsAmount, days, chargeI
     }
   }
   const now = Math.floor(Date.now() / 1000);
-  await db
-    .insert(payments)
-    .values({
-      userId,
-      planId,
-      starsAmount: Number(starsAmount) || 0,
-      days: Number(days) || 0,
-      chargeId: safeChargeId || `local_${userId}_${now}_${Math.random().toString(36).slice(2, 8)}`,
-      paidAt: now,
-    })
-    .run();
+  try {
+    await db
+      .insert(payments)
+      .values({
+        userId,
+        planId,
+        starsAmount: Number(starsAmount) || 0,
+        days: Number(days) || 0,
+        chargeId: safeChargeId || `local_${userId}_${now}_${Math.random().toString(36).slice(2, 8)}`,
+        paidAt: now,
+      })
+      .run();
+  } catch (err) {
+    const msg = String(err?.message || '').toLowerCase();
+    if (safeChargeId && (msg.includes('unique') || msg.includes('constraint'))) {
+      return { duplicate: true };
+    }
+    throw err;
+  }
   return { duplicate: false };
 }
 

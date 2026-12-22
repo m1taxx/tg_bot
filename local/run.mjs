@@ -2,6 +2,9 @@
 // Run:
 //   $env:BOT_TOKEN="YOUR_NEW_TOKEN"; node --import ./local/register.mjs local/run.mjs
 
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { api } from 'sdk';
 import onMessage from '../tgcloud/handlers/message.js';
 import onCallbackQuery from '../tgcloud/handlers/callback_query.js';
@@ -14,6 +17,21 @@ import runCleanup from '../tgcloud/tasks/cleanup.js';
 import runExpiryReminder from '../tgcloud/tasks/expiry_reminder.js';
 import runDailyDigest from '../tgcloud/tasks/daily_digest.js';
 import { findUsersDueForExpiryReminder } from '../tgcloud/lib/db_helpers.js';
+
+// Auto-load optional .env from repo root if BOT_TOKEN isn't set in the shell
+if (!process.env.BOT_TOKEN) {
+  const __dirname = dirname(fileURLToPath(import.meta.url));
+  const envPath = join(__dirname, '..', '.env');
+  if (existsSync(envPath)) {
+    const raw = readFileSync(envPath, 'utf8');
+    for (const line of raw.split(/\r?\n/)) {
+      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+      if (m && !process.env[m[1]]) {
+        process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
+      }
+    }
+  }
+}
 
 const TOKEN = process.env.BOT_TOKEN;
 if (!TOKEN) {
@@ -103,7 +121,13 @@ async function main() {
         });
       }
     } catch (err) {
-      console.error('Polling error:', err?.description || err?.message || err);
+      const code = err?.error_code ?? err?.code;
+      const desc = err?.description || err?.message || String(err);
+      if (code === 409) {
+        console.error('Another bot instance is already polling (409 Conflict). Stopping this instance.');
+        process.exit(1);
+      }
+      console.error('Polling error:', desc);
       await new Promise((r) => setTimeout(r, 2000));
     }
   }

@@ -135,6 +135,12 @@ export default async function (deletedEvent) {
         await disableUser(owner.userId);
         return;
       }
+      const code = err?.error_code ?? err?.code;
+      const retryAfter = Number(err?.parameters?.retry_after);
+      if (code === 429 && Number.isFinite(retryAfter) && retryAfter > 0 && retryAfter <= 10) {
+        await new Promise((r) => setTimeout(r, (retryAfter + 0.5) * 1000));
+        continue;
+      }
       console.warn('deleted_business_messages item error:', msgId, err?.description || err?.message || err);
     }
   }
