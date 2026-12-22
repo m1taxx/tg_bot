@@ -65,11 +65,13 @@ const DICT = {
       `💎 <b>Попался Pro</b>\n\n` +
       (isPro
         ? `Статус: <b>активен</b>${untilDate ? ` до <b>${untilDate}</b>` : ''}\n\n`
-        : `Статус: <code>free</code> (история хранится 30 дней)\n\n`) +
-      `Что даёт Pro:\n` +
-      `• Хранение архива до <b>365 дней</b> вместо 30\n` +
-      `• Приоритетная обработка уведомлений и медиа\n` +
-      `• Поддержка развития бота\n\n` +
+        : `Статус: <code>нет подписки</code> — уведомления приходят без текста и медиа\n\n`) +
+      `Что открывает Pro:\n` +
+      `• Текст и медиа <b>удалённых сообщений</b> (фото, видео, голосовые, кружки)\n` +
+      `• История <b>правок</b> («было / стало»)\n` +
+      `• Сохранение <b>исчезающих фото и видео</b>\n` +
+      `• Монитор профиля (смена имени и @username)\n` +
+      `• Хранение архива до <b>365 дней</b>\n\n` +
       `🎁 <b>Бесплатные дни за друзей:</b>\n` +
       `Пригласи друга по ссылке ниже — когда он подключит бота, ты получишь <b>+${bonusDays} дн. Pro</b>.\n` +
       `<code>${refLink}</code>`,
@@ -82,7 +84,7 @@ const DICT = {
       `Начислено <b>+${days} дн. Pro</b>. Подписка активна до <b>${untilDate}</b>.`,
     invoice_title_1m: 'Попался Pro — 1 месяц',
     invoice_title_6m: 'Попался Pro — 6 месяцев',
-    invoice_desc: (days) => `Подписка Pro на ${days} дней: хранение архива до 365 дней.`,
+    invoice_desc: (days) => `Полный доступ на ${days} дней: текст и медиа удалений, правки, исчезающие медиа.`,
     payment_success: (days, untilDate) =>
       `✅ <b>Оплата прошла!</b>\n` +
       `Добавлено <b>+${days} дн. Pro</b>. Подписка активна до <b>${untilDate}</b>.`,
@@ -240,11 +242,13 @@ const DICT = {
       `💎 <b>Попався Pro</b>\n\n` +
       (isPro
         ? `Статус: <b>активний</b>${untilDate ? ` до <b>${untilDate}</b>` : ''}\n\n`
-        : `Статус: <code>free</code> (історія зберігається 30 днів)\n\n`) +
-      `Що дає Pro:\n` +
-      `• Зберігання архіву до <b>365 днів</b> замість 30\n` +
-      `• Пріоритетна обробка сповіщень та медіа\n` +
-      `• Підтримка розвитку бота\n\n` +
+        : `Статус: <code>немає підписки</code> — сповіщення приходять без тексту та медіа\n\n`) +
+      `Що відкриває Pro:\n` +
+      `• Текст і медіа <b>видалених повідомлень</b> (фото, відео, голосові, кружечки)\n` +
+      `• Історія <b>змін</b> («було / стало»)\n` +
+      `• Збереження <b>фото та відео, що зникають</b>\n` +
+      `• Монітор профілю (зміна імені та @username)\n` +
+      `• Зберігання архіву до <b>365 днів</b>\n\n` +
       `🎁 <b>Безкоштовні дні за друзів:</b>\n` +
       `Запроси друга за посиланням нижче — коли він підключить бота, ти отримаєш <b>+${bonusDays} дн. Pro</b>.\n` +
       `<code>${refLink}</code>`,
@@ -257,7 +261,7 @@ const DICT = {
       `Нараховано <b>+${days} дн. Pro</b>. Підписка активна до <b>${untilDate}</b>.`,
     invoice_title_1m: 'Попався Pro — 1 місяць',
     invoice_title_6m: 'Попався Pro — 6 місяців',
-    invoice_desc: (days) => `Підписка Pro на ${days} днів: зберігання архіву до 365 днів.`,
+    invoice_desc: (days) => `Повний доступ на ${days} днів: текст і медіа видалень, правки, медіа, що зникають.`,
     payment_success: (days, untilDate) =>
       `✅ <b>Оплата пройшла!</b>\n` +
       `Додано <b>+${days} дн. Pro</b>. Підписка активна до <b>${untilDate}</b>.`,
@@ -415,11 +419,13 @@ const DICT = {
       `💎 <b>Popalsya Pro</b>\n\n` +
       (isPro
         ? `Status: <b>active</b>${untilDate ? ` until <b>${untilDate}</b>` : ''}\n\n`
-        : `Status: <code>free</code> (30-day history retention)\n\n`) +
-      `Pro benefits:\n` +
-      `• Keep message archive for <b>365 days</b> instead of 30\n` +
-      `• Priority alert and media handling\n` +
-      `• Support ongoing bot development\n\n` +
+        : `Status: <code>expired</code> — alerts arrive without text or media\n\n`) +
+      `What Pro unlocks:\n` +
+      `• Full text & media of <b>deleted messages</b> (photo, video, voice, video notes)\n` +
+      `• <b>Edit history</b> diff (before / after)\n` +
+      `• Saving <b>disappearing photos & videos</b>\n` +
+      `• Contact profile monitor (name / @username)\n` +
+      `• Archive retention up to <b>365 days</b>\n\n` +
       `🎁 <b>Free days for referrals:</b>\n` +
       `Share your link — when a friend connects the bot, you get <b>+${bonusDays} days of Pro</b>.\n` +
       `<code>${refLink}</code>`,
@@ -432,7 +438,7 @@ const DICT = {
       `Added <b>+${days} days of Pro</b>. Active until <b>${untilDate}</b>.`,
     invoice_title_1m: 'Popalsya Pro — 1 month',
     invoice_title_6m: 'Popalsya Pro — 6 months',
-    invoice_desc: (days) => `Pro subscription for ${days} days: 365-day archive retention.`,
+    invoice_desc: (days) => `Full access for ${days} days: deleted text & media, edit diffs, disappearing media.`,
     payment_success: (days, untilDate) =>
       `✅ <b>Payment received!</b>\n` +
       `Added <b>+${days} days of Pro</b>. Active until <b>${untilDate}</b>.`,
