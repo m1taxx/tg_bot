@@ -20,8 +20,8 @@ const DICT = {
       `<b>Добро пожаловать, ${name}!</b>\n\n` +
       `<b>🕵️ Попался! создан, чтобы помогать тебе в переписке.</b>\n\n` +
       `<i>Возможности бота:\n` +
-      `• Мгновенно уведомит об удалении или правке сообщения 🔔\n` +
-      `• Сохраняет файлы с таймером: фото / видео / голосовые / кружки ⏳</i>\n\n` +
+      `• Ловит удаления и правки 🔔\n` +
+      `• Сохраняет медиа с таймером:\n  фото / видео / кружки ⏳</i>\n\n` +
       `<b>❓ Подключить бот:</b>\n` +
       `<blockquote>1. Нажми кнопку «Подключить»\n` +
       `2. Нажми кнопку «Изменить»\n` +
@@ -64,19 +64,18 @@ const DICT = {
     btn_invite_friend: (days) => `🎁 +${days} дн. за друга`,
     btn_renew_pro: '⭐ Продлить Pro',
     pro_page: (isPro, untilDate, refLink, bonusDays) =>
-      `💎 <b>Попался Pro</b>\n\n` +
+      `<b>💎 Попался Pro</b>\n\n` +
       (isPro
         ? `Статус: <b>активен</b>${untilDate ? ` до <b>${untilDate}</b>` : ''}\n\n`
-        : `Статус: <code>нет подписки</code> — уведомления приходят без текста и медиа\n\n`) +
-      `Что открывает Pro:\n` +
-      `• Текст и медиа <b>удалённых сообщений</b> (фото, видео, голосовые, кружки)\n` +
-      `• История <b>правок</b> («было / стало»)\n` +
-      `• Сохранение <b>исчезающих фото и видео</b>\n` +
-      `• Монитор профиля (смена имени и @username)\n` +
-      `• Хранение архива до <b>365 дней</b>\n\n` +
-      `🎁 <b>Бесплатные дни за друзей:</b>\n` +
-      `Пригласи друга по ссылке ниже — когда он подключит бота, ты получишь <b>+${bonusDays} дн. Pro</b>.\n` +
-      `<code>${refLink}</code>`,
+        : `Статус: <code>нет подписки</code>\n\n`) +
+      `<i>Что открывает Pro:\n` +
+      `• Текст и медиа удалений\n` +
+      `• История правок («было / стало»)\n` +
+      `• Исчезающие фото и видео\n` +
+      `• Монитор профиля и архив 365 дн.</i>\n\n` +
+      `<b>🎁 Бесплатные дни за друзей:</b>\n` +
+      `<blockquote>Друг подключает бота по ссылке — ты получаешь <b>+${bonusDays} дн. Pro</b>:\n` +
+      `<code>${refLink}</code></blockquote>`,
     ref_page: (refLink, bonusDays) =>
       `🎁 <b>Пригласи друга и получи +${bonusDays} дн. Pro</b>\n\n` +
       `Бонус начисляется автоматически, как только приглашённый друг подключит бота к аккаунту.\n\n` +
@@ -120,9 +119,21 @@ const DICT = {
     set_edited: 'Изменённые сообщения',
     set_bulk: 'Массовое удаление (5+)',
     set_profile: 'Монитор профиля',
+    set_self_deleted: 'Свои удаления',
     bulk_deleted_alert: (count, chatId, isVip) =>
       `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🚨 <b>Массовое удаление</b>\n` +
       `Удалено <b>${count}</b> сообщений подряд (ID чата: <code>${chatId}</code>).`,
+    bulk_digest_header: (count, chatId, isVip) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🚨 <b>Массовое удаление — ${count} сообщ.</b>\n` +
+      `ID чата: <code>${chatId}</code>`,
+    bulk_archive_only_alert: (count, chatId, isVip) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🚨 <b>Массовое удаление — ${count} сообщ.</b>\n` +
+      `ID чата: <code>${chatId}</code>\n\n` +
+      `<i>Чтобы не спамить уведомлениями, все сообщения сохранены в архиве.</i>`,
+    locked_bulk_deleted_alert: (count, chatId, isVip) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🔒 <b>Массовое удаление — ${count} сообщ.</b>\n` +
+      `ID чата: <code>${chatId}</code>\n\n` +
+      `Все сообщения уже сохранены в архиве — активируй Pro, чтобы прочитать и посмотреть медиа.`,
     profile_changed_alert: (oldName, newName, oldUser, newUser, chatId) => {
       const rows = ['👤 <b>Собеседник изменил профиль</b>', `ID чата: <code>${chatId}</code>`];
       if (oldName !== newName) rows.push(`Имя: <s>${oldName || '—'}</s> → <b>${newName || '—'}</b>`);
@@ -135,12 +146,12 @@ const DICT = {
       `2. Нажми <b>«Подключить»</b> или открой: <b>Настройки → Мой профиль → Автоматизация чатов</b> → вставь его.\n\n` +
       `Без подключения я не вижу твоих чатов и не ловлю удалённые сообщения.`,
     guide_text: (botUsername) =>
-      `🎬 <b>Инструкция по подключению (30 сек.)</b>\n\n` +
-      `1. Нажми на <code>@${botUsername}</code> — юзернейм скопируется\n` +
-      `2. Нажми <b>«Подключить»</b> ниже → <b>Мой профиль → Автоматизация чатов</b> (в старых версиях: <b>Telegram Business → Чат-боты</b>)\n` +
-      `3. Вставь <code>@${botUsername}</code> и нажми <b>Добавить</b>\n` +
-      `4. Выбери чаты и включи доступ к сообщениям\n\n` +
-      `💡 <b>Исчезающие фото/видео:</b> не открывай файл — свайпни влево и ответь <code>.</code>`,
+      `<b>🎬 Подключение за 30 секунд</b>\n\n` +
+      `<blockquote>1. Нажми «Подключить» ниже\n` +
+      `2. Нажми «Изменить»\n` +
+      `3. Открой «Автоматизация чатов» (или Telegram Business → Чат-боты)\n` +
+      `4. Вставь <code>@${botUsername}</code> → «Добавить» и включи права</blockquote>\n\n` +
+      `<i>💡 Исчезающее фото/видео: не открывай — свайпни влево и ответь <code>.</code></i>`,
     btn_delete_confirm: '🗑 Да, удалить всё',
     btn_cancel: 'Отмена',
     delete_ask:
@@ -201,8 +212,8 @@ const DICT = {
       `<b>Ласкаво просимо, ${name}!</b>\n\n` +
       `<b>🕵️ Попався! створений, щоб допомагати тобі в переписці.</b>\n\n` +
       `<i>Можливості бота:\n` +
-      `• Миттєво сповістить про видалення або зміну повідомлення 🔔\n` +
-      `• Зберігає файли з таймером: фото / відео / голосові / кружечки ⏳</i>\n\n` +
+      `• Ловить видалення і зміни 🔔\n` +
+      `• Зберігає медіа з таймером:\n  фото / відео / кружечки ⏳</i>\n\n` +
       `<b>❓ Підключити бот:</b>\n` +
       `<blockquote>1. Натисни кнопку «Підключити»\n` +
       `2. Натисни кнопку «Змінити»\n` +
@@ -245,19 +256,18 @@ const DICT = {
     btn_invite_friend: (days) => `🎁 +${days} дн. за друга`,
     btn_renew_pro: '⭐ Продовжити Pro',
     pro_page: (isPro, untilDate, refLink, bonusDays) =>
-      `💎 <b>Попався Pro</b>\n\n` +
+      `<b>💎 Попався Pro</b>\n\n` +
       (isPro
         ? `Статус: <b>активний</b>${untilDate ? ` до <b>${untilDate}</b>` : ''}\n\n`
-        : `Статус: <code>немає підписки</code> — сповіщення приходять без тексту та медіа\n\n`) +
-      `Що відкриває Pro:\n` +
-      `• Текст і медіа <b>видалених повідомлень</b> (фото, відео, голосові, кружечки)\n` +
-      `• Історія <b>змін</b> («було / стало»)\n` +
-      `• Збереження <b>фото та відео, що зникають</b>\n` +
-      `• Монітор профілю (зміна імені та @username)\n` +
-      `• Зберігання архіву до <b>365 днів</b>\n\n` +
-      `🎁 <b>Безкоштовні дні за друзів:</b>\n` +
-      `Запроси друга за посиланням нижче — коли він підключить бота, ти отримаєш <b>+${bonusDays} дн. Pro</b>.\n` +
-      `<code>${refLink}</code>`,
+        : `Статус: <code>немає підписки</code>\n\n`) +
+      `<i>Що відкриває Pro:\n` +
+      `• Текст і медіа видалень\n` +
+      `• Історія змін («було / стало»)\n` +
+      `• Фото та відео, що зникають\n` +
+      `• Монітор профілю та архів 365 дн.</i>\n\n` +
+      `<b>🎁 Безкоштовні дні за друзів:</b>\n` +
+      `<blockquote>Друг підключає бота за посиланням — ти отримуєш <b>+${bonusDays} дн. Pro</b>:\n` +
+      `<code>${refLink}</code></blockquote>`,
     ref_page: (refLink, bonusDays) =>
       `🎁 <b>Запроси друга та отримай +${bonusDays} дн. Pro</b>\n\n` +
       `Бонус нараховується автоматично, щойно запрошений друг підключить бота до акаунта.\n\n` +
@@ -301,9 +311,21 @@ const DICT = {
     set_edited: 'Змінені повідомлення',
     set_bulk: 'Масове видалення (5+)',
     set_profile: 'Монітор профілю',
+    set_self_deleted: 'Свої видалення',
     bulk_deleted_alert: (count, chatId, isVip) =>
       `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🚨 <b>Масове видалення</b>\n` +
       `Видалено <b>${count}</b> повідомлень поспіль (ID чату: <code>${chatId}</code>).`,
+    bulk_digest_header: (count, chatId, isVip) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🚨 <b>Масове видалення — ${count} повід.</b>\n` +
+      `ID чату: <code>${chatId}</code>`,
+    bulk_archive_only_alert: (count, chatId, isVip) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🚨 <b>Масове видалення — ${count} повід.</b>\n` +
+      `ID чату: <code>${chatId}</code>\n\n` +
+      `<i>Щоб не спамити сповіщеннями, усі повідомлення збережено в архіві.</i>`,
+    locked_bulk_deleted_alert: (count, chatId, isVip) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🔒 <b>Масове видалення — ${count} повід.</b>\n` +
+      `ID чату: <code>${chatId}</code>\n\n` +
+      `Усі повідомлення вже збережено в архіві — активуй Pro, щоб прочитати й переглянути медіа.`,
     profile_changed_alert: (oldName, newName, oldUser, newUser, chatId) => {
       const rows = ['👤 <b>Співрозмовник змінив профіль</b>', `ID чату: <code>${chatId}</code>`];
       if (oldName !== newName) rows.push(`Імʼя: <s>${oldName || '—'}</s> → <b>${newName || '—'}</b>`);
@@ -316,12 +338,12 @@ const DICT = {
       `2. Натисни <b>«Підключити»</b> або відкрий: <b>Налаштування → Мій профіль → Автоматизація чатів</b> → встав його.\n\n` +
       `Без підключення я не бачу твоїх чатів і не ловлю видалені повідомлення.`,
     guide_text: (botUsername) =>
-      `🎬 <b>Інструкція з підключення (30 сек.)</b>\n\n` +
-      `1. Натисни на <code>@${botUsername}</code> — юзернейм скопіюється\n` +
-      `2. Натисни <b>«Підключити»</b> нижче → <b>Мій профіль → Автоматизація чатів</b> (у старіших версіях: <b>Telegram Business → Чат-боти</b>)\n` +
-      `3. Встав <code>@${botUsername}</code> і натисни <b>Додати</b>\n` +
-      `4. Обери чати та увімкни доступ до повідомлень\n\n` +
-      `💡 <b>Фото/відео, що зникають:</b> не відкривай файл — свайпни вліво й відповідай <code>.</code>`,
+      `<b>🎬 Підключення за 30 секунд</b>\n\n` +
+      `<blockquote>1. Натисни «Підключити» нижче\n` +
+      `2. Натисни «Змінити»\n` +
+      `3. Відкрий «Автоматизація чатів» (або Telegram Business → Чат-боти)\n` +
+      `4. Встав <code>@${botUsername}</code> → «Додати» та увімкни права</blockquote>\n\n` +
+      `<i>💡 Фото/відео, що зникають: не відкривай — свайпни вліво й відповідай <code>.</code></i>`,
     btn_delete_confirm: '🗑 Так, видалити все',
     btn_cancel: 'Скасувати',
     delete_ask:
@@ -382,8 +404,8 @@ const DICT = {
       `<b>Welcome, ${name}!</b>\n\n` +
       `<b>🕵️ Popalsya! helps you stay on top of your chats.</b>\n\n` +
       `<i>What it does:\n` +
-      `• Alerts you on deleted or edited messages 🔔\n` +
-      `• Saves disappearing media: photos / videos / voice / video notes ⏳</i>\n\n` +
+      `• Catches deletes & edits 🔔\n` +
+      `• Saves disappearing media:\n  photos / videos / circles ⏳</i>\n\n` +
       `<b>❓ Connect the bot:</b>\n` +
       `<blockquote>1. Tap the “Connect” button\n` +
       `2. Tap “Edit”\n` +
@@ -426,19 +448,18 @@ const DICT = {
     btn_invite_friend: (days) => `🎁 +${days}d per friend`,
     btn_renew_pro: '⭐ Renew Pro',
     pro_page: (isPro, untilDate, refLink, bonusDays) =>
-      `💎 <b>Popalsya Pro</b>\n\n` +
+      `<b>💎 Popalsya Pro</b>\n\n` +
       (isPro
         ? `Status: <b>active</b>${untilDate ? ` until <b>${untilDate}</b>` : ''}\n\n`
-        : `Status: <code>expired</code> — alerts arrive without text or media\n\n`) +
-      `What Pro unlocks:\n` +
-      `• Full text & media of <b>deleted messages</b> (photo, video, voice, video notes)\n` +
-      `• <b>Edit history</b> diff (before / after)\n` +
-      `• Saving <b>disappearing photos & videos</b>\n` +
-      `• Contact profile monitor (name / @username)\n` +
-      `• Archive retention up to <b>365 days</b>\n\n` +
-      `🎁 <b>Free days for referrals:</b>\n` +
-      `Share your link — when a friend connects the bot, you get <b>+${bonusDays} days of Pro</b>.\n` +
-      `<code>${refLink}</code>`,
+        : `Status: <code>expired</code>\n\n`) +
+      `<i>What Pro unlocks:\n` +
+      `• Deleted text & media\n` +
+      `• Edit history (before / after)\n` +
+      `• Disappearing photos & videos\n` +
+      `• Profile monitor & 365d archive</i>\n\n` +
+      `<b>🎁 Free days for referrals:</b>\n` +
+      `<blockquote>When a friend connects via your link, you get <b>+${bonusDays} days Pro</b>:\n` +
+      `<code>${refLink}</code></blockquote>`,
     ref_page: (refLink, bonusDays) =>
       `🎁 <b>Invite a friend & get +${bonusDays} days of Pro</b>\n\n` +
       `The bonus is awarded automatically once your friend connects the bot to their account.\n\n` +
@@ -482,9 +503,21 @@ const DICT = {
     set_edited: 'Edited messages',
     set_bulk: 'Bulk delete alert (5+)',
     set_profile: 'Profile monitor',
+    set_self_deleted: 'My own deletions',
     bulk_deleted_alert: (count, chatId, isVip) =>
       `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🚨 <b>Bulk deletion</b>\n` +
       `<b>${count}</b> messages deleted in a row (Chat ID: <code>${chatId}</code>).`,
+    bulk_digest_header: (count, chatId, isVip) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🚨 <b>Bulk deletion — ${count} msgs</b>\n` +
+      `Chat ID: <code>${chatId}</code>`,
+    bulk_archive_only_alert: (count, chatId, isVip) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🚨 <b>Bulk deletion — ${count} msgs</b>\n` +
+      `Chat ID: <code>${chatId}</code>\n\n` +
+      `<i>To avoid notification spam, all messages are saved in your archive.</i>`,
+    locked_bulk_deleted_alert: (count, chatId, isVip) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🔒 <b>Bulk deletion — ${count} msgs</b>\n` +
+      `Chat ID: <code>${chatId}</code>\n\n` +
+      `All messages are already saved in your archive — activate Pro to read them and view media.`,
     profile_changed_alert: (oldName, newName, oldUser, newUser, chatId) => {
       const rows = ['👤 <b>Contact updated profile</b>', `Chat ID: <code>${chatId}</code>`];
       if (oldName !== newName) rows.push(`Name: <s>${oldName || '—'}</s> → <b>${newName || '—'}</b>`);
@@ -497,12 +530,12 @@ const DICT = {
       `2. Tap <b>Connect</b> or open: <b>Settings → My Profile → Chat Automation</b> → paste it.\n\n` +
       `Without connecting, I can't see your chats or catch deleted messages.`,
     guide_text: (botUsername) =>
-      `🎬 <b>Setup guide (30 sec)</b>\n\n` +
-      `1. Tap <code>@${botUsername}</code> to copy\n` +
-      `2. Tap <b>Connect</b> below → <b>My Profile → Chat Automation</b> (or <b>Telegram Business → Chatbots</b>)\n` +
-      `3. Paste <code>@${botUsername}</code> and tap <b>Add</b>\n` +
-      `4. Pick chats and enable message permissions\n\n` +
-      `💡 <b>Disappearing media:</b> don't open it — swipe left and reply <code>.</code>`,
+      `<b>🎬 30-second setup</b>\n\n` +
+      `<blockquote>1. Tap “Connect” below\n` +
+      `2. Tap “Edit”\n` +
+      `3. Open “Chat Automation” (or Telegram Business → Chatbots)\n` +
+      `4. Paste <code>@${botUsername}</code> → “Add” & enable permissions</blockquote>\n\n` +
+      `<i>💡 Disappearing media: don't open — swipe left & reply <code>.</code></i>`,
     btn_delete_confirm: '🗑 Yes, delete all',
     btn_cancel: 'Cancel',
     delete_ask:

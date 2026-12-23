@@ -5,6 +5,7 @@ const MAP = {
   edited: 'notifyEdited',
   bulk: 'notifyBulkDelete',
   profile: 'notifyProfileChange',
+  selfDeleted: 'notifySelfDeleted',
 };
 
 /**
@@ -30,6 +31,7 @@ export default async function (input, ctx) {
       edited: updated.notifyEdited !== 0,
       bulk: updated.notifyBulkDelete !== 0,
       profile: updated.notifyProfileChange !== 0,
+      selfDeleted: updated.notifySelfDeleted === 1,
     },
   };
 }

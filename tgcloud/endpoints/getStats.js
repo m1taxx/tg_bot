@@ -24,7 +24,7 @@ export default async function (input, ctx) {
       hoursLeft: 0,
       progressPercent: 0,
       isConnected: false,
-      settings: { deleted: true, edited: true, bulk: true, profile: true },
+      settings: { deleted: true, edited: true, bulk: true, profile: true, selfDeleted: false },
       stats: null,
     };
   }
@@ -56,6 +56,7 @@ export default async function (input, ctx) {
       edited: user ? user.notifyEdited !== 0 : true,
       bulk: user ? user.notifyBulkDelete !== 0 : true,
       profile: user ? user.notifyProfileChange !== 0 : true,
+      selfDeleted: user ? user.notifySelfDeleted === 1 : false,
     },
     stats,
   };

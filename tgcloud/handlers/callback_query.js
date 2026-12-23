@@ -164,6 +164,7 @@ export default async function (callbackQuery) {
     'set:edited': 'notifyEdited',
     'set:bulk': 'notifyBulkDelete',
     'set:profile': 'notifyProfileChange',
+    'set:self_deleted': 'notifySelfDeleted',
   };
   if (SETTING_MAP[data]) {
     const updated = await toggleUserSetting(user.userId, SETTING_MAP[data]);

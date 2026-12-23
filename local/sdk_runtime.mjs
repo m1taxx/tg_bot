@@ -34,7 +34,8 @@ sqlite.exec(`
     notify_deleted INTEGER NOT NULL DEFAULT 1,
     notify_edited INTEGER NOT NULL DEFAULT 1,
     notify_bulk_delete INTEGER NOT NULL DEFAULT 1,
-    notify_profile_change INTEGER NOT NULL DEFAULT 1
+    notify_profile_change INTEGER NOT NULL DEFAULT 1,
+    notify_self_deleted INTEGER NOT NULL DEFAULT 0
   );
   CREATE INDEX IF NOT EXISTS idx_users_business_conn ON users (business_connection_id);
 
@@ -115,6 +116,7 @@ for (const colDef of [
   'notify_edited INTEGER NOT NULL DEFAULT 1',
   'notify_bulk_delete INTEGER NOT NULL DEFAULT 1',
   'notify_profile_change INTEGER NOT NULL DEFAULT 1',
+  'notify_self_deleted INTEGER NOT NULL DEFAULT 0',
 ]) {
   try {
     sqlite.exec(`ALTER TABLE users ADD COLUMN ${colDef}`);

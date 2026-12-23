@@ -89,6 +89,9 @@ export function buildSettingsKeyboard(user, strings) {
         { text: `${flag(user.notifyProfileChange)} ${strings.set_profile}`, callback_data: 'set:profile' },
       ],
       [
+        { text: `${user.notifySelfDeleted === 1 ? '✅' : '⬜'} ${strings.set_self_deleted}`, callback_data: 'set:self_deleted' },
+      ],
+      [
         { text: strings.btn_lang, callback_data: 'nav:lang' },
         { text: strings.btn_status, callback_data: 'nav:status' },
       ],

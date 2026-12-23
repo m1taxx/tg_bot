@@ -114,6 +114,7 @@ export async function ensureUser({ userId, userChatId, lang = 'ru', referredBy =
       notifyEdited: 1,
       notifyBulkDelete: 1,
       notifyProfileChange: 1,
+      notifySelfDeleted: 0,
       createdAt: now,
       updatedAt: now,
     })
@@ -163,6 +164,7 @@ export async function upsertBusinessConnection(conn, fallbackLang = 'ru') {
       notifyEdited: 1,
       notifyBulkDelete: 1,
       notifyProfileChange: 1,
+      notifySelfDeleted: 0,
       createdAt: now,
       updatedAt: now,
     })
@@ -477,13 +479,20 @@ export async function markNudgeSent(userId) {
     .run();
 }
 
-const SETTING_FIELDS = ['notifyDeleted', 'notifyEdited', 'notifyBulkDelete', 'notifyProfileChange'];
+const SETTING_FIELDS = [
+  'notifyDeleted',
+  'notifyEdited',
+  'notifyBulkDelete',
+  'notifyProfileChange',
+  'notifySelfDeleted',
+];
 
 export async function toggleUserSetting(userId, fieldKey) {
   if (!SETTING_FIELDS.includes(fieldKey)) return null;
   const user = await getUserById(userId);
   if (!user) return null;
-  const currentVal = user[fieldKey] === 0 ? 0 : 1;
+  const defaultVal = fieldKey === 'notifySelfDeleted' ? 0 : 1;
+  const currentVal = user[fieldKey] === undefined || user[fieldKey] === null ? defaultVal : user[fieldKey] === 0 ? 0 : 1;
   const nextVal = currentVal === 1 ? 0 : 1;
   const now = Math.floor(Date.now() / 1000);
   await db

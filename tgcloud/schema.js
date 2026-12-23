@@ -34,6 +34,7 @@ export const users = table(
     notifyEdited: integer('notify_edited').notNull().default(1),
     notifyBulkDelete: integer('notify_bulk_delete').notNull().default(1),
     notifyProfileChange: integer('notify_profile_change').notNull().default(1),
+    notifySelfDeleted: integer('notify_self_deleted').notNull().default(0),
   },
   (t) => [
     index('idx_users_business_conn').on(t.businessConnectionId),
