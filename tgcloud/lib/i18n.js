@@ -44,7 +44,7 @@ const DICT = {
     connected_ok:
       '✅ <b>Бот успешно подключён!</b>\n\n' +
       'Теперь я отслеживаю удалённые и изменённые сообщения в личных чатах и буду присылать их сюда.\n\n' +
-      '💡 Чтобы сохранить <b>исчезающее фото или видео</b>: не открывай его, свайпни влево («Ответить») и отправь точку <code>.</code>',
+      '<blockquote>💡 Чтобы сохранить <b>исчезающее фото или видео</b>: не открывай его, свайпни влево («Ответить») и отправь точку <code>.</code></blockquote>',
     disconnected_ok:
       '⛔ <b>Подключение отключено.</b>\n\n' +
       'Я перестал отслеживать новые события и не буду присылать уведомления. Можно включить обратно в разделе «Автоматизация чатов» (или Telegram Business).',
@@ -236,7 +236,7 @@ const DICT = {
     connected_ok:
       '✅ <b>Бот успішно підключений!</b>\n\n' +
       'Тепер я відстежую видалені та змінені повідомлення в особистих чатах і надсилатиму їх сюди.\n\n' +
-      '💡 Щоб зберегти <b>фото чи відео, що зникає</b>: не відкривай його, свайпни вліво («Відповісти») і надішли крапку <code>.</code>',
+      '<blockquote>💡 Щоб зберегти <b>фото чи відео, що зникає</b>: не відкривай його, свайпни вліво («Відповісти») і надішли крапку <code>.</code></blockquote>',
     disconnected_ok:
       '⛔ <b>Підключення вимкнено.</b>\n\n' +
       'Я припинив відстежувати нові події і не надсилатиму сповіщення. Можна увімкнути знову в розділі «Автоматизація чатів» (або Telegram Business).',
@@ -428,7 +428,7 @@ const DICT = {
     connected_ok:
       '✅ <b>Bot connected!</b>\n\n' +
       'I will now track deleted and edited messages in your private chats and forward alerts here.\n\n' +
-      '💡 To save a <b>disappearing photo or video</b>: don\'t open it, swipe left (Reply), and send a dot <code>.</code>',
+      '<blockquote>💡 To save a <b>disappearing photo or video</b>: don\'t open it, swipe left (Reply), and send a dot <code>.</code></blockquote>',
     disconnected_ok:
       '⛔ <b>Connection disabled.</b>\n\n' +
       'I stopped tracking new events and will not send notifications. You can re-enable it in Chat Automation (or Telegram Business) settings.',

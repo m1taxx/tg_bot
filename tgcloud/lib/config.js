@@ -18,7 +18,7 @@ export const BOT_CONFIG = {
 
   // Paste your uploaded MP4/GIF file_id here (from Bot API) to attach the
   // video guide to both the "🎬 Video guide" button and the 1-minute reminder.
-  guideVideoFileId: '',
+  guideVideoFileId: 'BAACAgIAAxkBAAOvayxN_UmX5_P5NQABQZO9hgu8znzBAAIRrwAC6udpSWX809ag4s-0PQQ',
 
   // Delay (in seconds) before nudging a user who ran /start but hasn't connected yet.
   nudgeDelaySeconds: 60,
