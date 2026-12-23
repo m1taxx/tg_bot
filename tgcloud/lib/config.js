@@ -14,7 +14,7 @@ export const BOT_CONFIG = {
 
   // Paste your uploaded MP4/GIF file_id here (from Bot API) to show a video
   // together with the /start welcome message in a single message.
-  welcomeVideoFileId: 'BAACAgIAAxkBAAODayxEZ5pGYYhe3Tpw5oSB9gjnRZgAAsS1AALq52FJSNh8KyPxsAE9BA',
+  welcomeVideoFileId: 'BAACAgIAAxkBAAOJayxFNtzpjvwqUvH1NtC4bPziBQADx7UAAurnYUmStlhVdPMLUT0E',
 
   // Paste your uploaded MP4/GIF file_id here (from Bot API) to attach the
   // video guide to both the "🎬 Video guide" button and the 1-minute reminder.
