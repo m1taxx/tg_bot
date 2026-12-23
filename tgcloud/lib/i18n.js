@@ -17,14 +17,15 @@ export function normalizeLang(lang) {
 const DICT = {
   ru: {
     welcome: (name, botUsername) =>
-      `<b>Добро пожаловать, ${name}!</b>\n` +
+      `<b>Добро пожаловать, ${name}!</b>\n\n` +
       `<b>🕵️ Попался! создан, чтобы помогать тебе в переписке.</b>\n\n` +
       `<i>Возможности бота:\n` +
-      `• Моментально пришлёт уведомление, если собеседник изменит или удалит сообщение 🔔\n` +
+      `• Мгновенно уведомит об удалении или правке сообщения 🔔\n` +
       `• Сохраняет файлы с таймером: фото / видео / голосовые / кружки ⏳</i>\n\n` +
       `<b>❓ Подключить бот:</b>\n` +
       `<blockquote>1. Нажми кнопку «Подключить»\n` +
-      `2. Выбери «Автоматизация чатов» (или Telegram Business → Чат-боты) и вставь: <code>@${botUsername}</code></blockquote>`,
+      `2. Нажми кнопку «Изменить»\n` +
+      `3. Выбери «Автоматизация чатов» (или Telegram Business → Чат-боты) и вставь: <code>@${botUsername}</code></blockquote>`,
     status_title: '📊 <b>Статус подключения</b>',
     status_active: '✅ Активно',
     status_disabled: '⛔ Отключено',
@@ -197,14 +198,15 @@ const DICT = {
   },
   ua: {
     welcome: (name, botUsername) =>
-      `<b>Ласкаво просимо, ${name}!</b>\n` +
+      `<b>Ласкаво просимо, ${name}!</b>\n\n` +
       `<b>🕵️ Попався! створений, щоб допомагати тобі в переписці.</b>\n\n` +
       `<i>Можливості бота:\n` +
-      `• Миттєво надішле сповіщення, якщо співрозмовник змінить або видалить повідомлення 🔔\n` +
+      `• Миттєво сповістить про видалення або зміну повідомлення 🔔\n` +
       `• Зберігає файли з таймером: фото / відео / голосові / кружечки ⏳</i>\n\n` +
       `<b>❓ Підключити бот:</b>\n` +
       `<blockquote>1. Натисни кнопку «Підключити»\n` +
-      `2. Вибери «Автоматизація чатів» (або Telegram Business → Чат-боти) та встав: <code>@${botUsername}</code></blockquote>`,
+      `2. Натисни кнопку «Змінити»\n` +
+      `3. Вибери «Автоматизація чатів» (або Telegram Business → Чат-боти) та встав: <code>@${botUsername}</code></blockquote>`,
     status_title: '📊 <b>Статус підключення</b>',
     status_active: '✅ Активно',
     status_disabled: '⛔ Вимкнено',
@@ -377,14 +379,15 @@ const DICT = {
   },
   en: {
     welcome: (name, botUsername) =>
-      `<b>Welcome, ${name}!</b>\n` +
+      `<b>Welcome, ${name}!</b>\n\n` +
       `<b>🕵️ Popalsya! helps you stay on top of your chats.</b>\n\n` +
       `<i>What it does:\n` +
-      `• Instantly notifies you when someone edits or deletes a message 🔔\n` +
+      `• Alerts you on deleted or edited messages 🔔\n` +
       `• Saves disappearing media: photos / videos / voice / video notes ⏳</i>\n\n` +
       `<b>❓ Connect the bot:</b>\n` +
       `<blockquote>1. Tap the “Connect” button\n` +
-      `2. Open “Chat Automation” (or Telegram Business → Chatbots) and paste: <code>@${botUsername}</code></blockquote>`,
+      `2. Tap “Edit”\n` +
+      `3. Open “Chat Automation” (or Telegram Business → Chatbots) and paste: <code>@${botUsername}</code></blockquote>`,
     status_title: '📊 <b>Connection Status</b>',
     status_active: '✅ Active',
     status_disabled: '⛔ Disabled',
