@@ -91,6 +91,20 @@ export default async function (message) {
     return;
   }
 
+  // Helper for admin: send any video/GIF to the bot to get its file_id for config.js
+  if (isAdmin(message.from.id) && (message.video?.file_id || message.animation?.file_id)) {
+    const fileId = message.video?.file_id || message.animation?.file_id;
+    const kind = message.video ? 'video' : 'animation';
+    await api.sendMessage({
+      chat_id: message.chat.id,
+      text:
+        `🎬 <b>${kind} file_id:</b>\n<code>${escapeHtml(fileId)}</code>\n\n` +
+        `Вставь его в <code>tgcloud/lib/config.js</code> → <code>welcomeVideoFileId</code> (для /start) или <code>guideVideoFileId</code> (для кнопки «Видео-инструкция»).`,
+      parse_mode: 'HTML',
+    });
+    return;
+  }
+
   const text = (message.text || '').trim();
   if (!text.startsWith('/')) return;
 
@@ -120,14 +134,37 @@ export default async function (message) {
   if (cmd === '/start') {
     const name = escapeHtml(message.from.first_name || strings.unknown_user);
     const isConnected = Boolean(user.isEnabled && user.businessConnectionId);
-    await api.sendMessage({
-      chat_id: message.chat.id,
-      text: strings.welcome(name, BOT_CONFIG.username),
-      parse_mode: 'HTML',
-      reply_markup: isConnected
-        ? buildMainKeyboard(strings)
-        : buildOnboardingKeyboard(strings, user.userId),
-    });
+    const welcomeText = strings.welcome(name, BOT_CONFIG.username);
+    const replyMarkup = isConnected
+      ? buildMainKeyboard(strings)
+      : buildOnboardingKeyboard(strings, user.userId);
+
+    if (BOT_CONFIG.welcomeVideoFileId) {
+      await api
+        .sendVideo({
+          chat_id: message.chat.id,
+          video: BOT_CONFIG.welcomeVideoFileId,
+          caption: welcomeText,
+          parse_mode: 'HTML',
+          reply_markup: replyMarkup,
+        })
+        .catch(async (err) => {
+          console.warn('sendVideo on /start failed:', err?.description || err?.message || err);
+          await api.sendMessage({
+            chat_id: message.chat.id,
+            text: welcomeText,
+            parse_mode: 'HTML',
+            reply_markup: replyMarkup,
+          });
+        });
+    } else {
+      await api.sendMessage({
+        chat_id: message.chat.id,
+        text: welcomeText,
+        parse_mode: 'HTML',
+        reply_markup: replyMarkup,
+      });
+    }
 
     // Schedule a 1-minute onboarding reminder if the user hasn't connected yet.
     if (!isConnected && !user.nudgeSent) {

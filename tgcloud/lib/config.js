@@ -12,6 +12,10 @@ export const BOT_CONFIG = {
   // or a temporary cloudflared/ngrok tunnel) to enable the "Open App" button inside the bot.
   miniAppUrl: '',
 
+  // Paste your uploaded MP4/GIF file_id here (from Bot API) to show a video
+  // together with the /start welcome message in a single message.
+  welcomeVideoFileId: 'BAACAgIAAxkBAAODayxEZ5pGYYhe3Tpw5oSB9gjnRZgAAsS1AALq52FJSNh8KyPxsAE9BA',
+
   // Paste your uploaded MP4/GIF file_id here (from Bot API) to attach the
   // video guide to both the "🎬 Video guide" button and the 1-minute reminder.
   guideVideoFileId: '',
