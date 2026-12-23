@@ -17,13 +17,14 @@ export function normalizeLang(lang) {
 const DICT = {
   ru: {
     welcome: (name, botUsername) =>
-      `<b>Попался — привет, ${name}!</b>\n\n` +
-      `Сохраняю <b>удалённые и изменённые</b> сообщения, а также <b>исчезающие фото и видео</b>. Telegram Premium не нужен.\n\n` +
-      `1. Нажми <b>«Подключить»</b> ниже (откроется профиль)\n` +
-      `2. Открой <b>Автоматизация чатов</b> (или <b>Telegram Business → Чат-боты</b>)\n` +
-      `3. Нажми, чтобы скопировать, и вставь: <code>@${botUsername}</code> → <b>Добавить</b>\n` +
-      `4. Включи все права на сообщения\n\n` +
-      `🔒 Данные изолированы. Удалить всё в один клик: /delete_my_data.`,
+      `<b>Добро пожаловать, ${name}!</b>\n` +
+      `<b>🕵️ Попался! создан, чтобы помогать тебе в переписке.</b>\n\n` +
+      `<i>Возможности бота:\n` +
+      `• Моментально пришлёт уведомление, если собеседник изменит или удалит сообщение 🔔\n` +
+      `• Сохраняет файлы с таймером: фото / видео / голосовые / кружки ⏳</i>\n\n` +
+      `<b>❓ Подключить бот:</b>\n` +
+      `<blockquote>1. Нажми кнопку «Подключить»\n` +
+      `2. Выбери «Автоматизация чатов» (или Telegram Business → Чат-боты) и вставь: <code>@${botUsername}</code></blockquote>`,
     status_title: '📊 <b>Статус подключения</b>',
     status_active: '✅ Активно',
     status_disabled: '⛔ Отключено',
@@ -196,13 +197,14 @@ const DICT = {
   },
   ua: {
     welcome: (name, botUsername) =>
-      `<b>Попався — привіт, ${name}!</b>\n\n` +
-      `Зберігаю <b>видалені та змінені</b> повідомлення, а також <b>фото й відео, що зникають</b>. Telegram Premium не потрібен.\n\n` +
-      `1. Натисни <b>«Підключити»</b> нижче (відкриється профіль)\n` +
-      `2. Відкрий <b>Автоматизація чатів</b> (або <b>Telegram Business → Чат-боти</b>)\n` +
-      `3. Натисни, щоб скопіювати, і встав: <code>@${botUsername}</code> → <b>Додати</b>\n` +
-      `4. Увімкни всі права на повідомлення\n\n` +
-      `🔒 Дані ізольовані. Видалити все в один клік: /delete_my_data.`,
+      `<b>Ласкаво просимо, ${name}!</b>\n` +
+      `<b>🕵️ Попався! створений, щоб допомагати тобі в переписці.</b>\n\n` +
+      `<i>Можливості бота:\n` +
+      `• Миттєво надішле сповіщення, якщо співрозмовник змінить або видалить повідомлення 🔔\n` +
+      `• Зберігає файли з таймером: фото / відео / голосові / кружечки ⏳</i>\n\n` +
+      `<b>❓ Підключити бот:</b>\n` +
+      `<blockquote>1. Натисни кнопку «Підключити»\n` +
+      `2. Вибери «Автоматизація чатів» (або Telegram Business → Чат-боти) та встав: <code>@${botUsername}</code></blockquote>`,
     status_title: '📊 <b>Статус підключення</b>',
     status_active: '✅ Активно',
     status_disabled: '⛔ Вимкнено',
@@ -375,13 +377,14 @@ const DICT = {
   },
   en: {
     welcome: (name, botUsername) =>
-      `<b>Popalsya — hi, ${name}!</b>\n\n` +
-      `I save <b>deleted & edited</b> messages plus <b>disappearing photos/videos</b>. No Telegram Premium required.\n\n` +
-      `1. Tap <b>Connect</b> below (opens your profile)\n` +
-      `2. Open <b>Chat Automation</b> (or <b>Telegram Business → Chatbots</b>)\n` +
-      `3. Tap to copy and paste: <code>@${botUsername}</code> → <b>Add</b>\n` +
-      `4. Enable all message permissions\n\n` +
-      `🔒 Data is isolated. Wipe anytime: /delete_my_data.`,
+      `<b>Welcome, ${name}!</b>\n` +
+      `<b>🕵️ Popalsya! helps you stay on top of your chats.</b>\n\n` +
+      `<i>What it does:\n` +
+      `• Instantly notifies you when someone edits or deletes a message 🔔\n` +
+      `• Saves disappearing media: photos / videos / voice / video notes ⏳</i>\n\n` +
+      `<b>❓ Connect the bot:</b>\n` +
+      `<blockquote>1. Tap the “Connect” button\n` +
+      `2. Open “Chat Automation” (or Telegram Business → Chatbots) and paste: <code>@${botUsername}</code></blockquote>`,
     status_title: '📊 <b>Connection Status</b>',
     status_active: '✅ Active',
     status_disabled: '⛔ Disabled',
