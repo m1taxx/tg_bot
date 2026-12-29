@@ -1433,7 +1433,9 @@
           ? 'Удалено'
           : item.editedCount
             ? `Правок: ${item.editedCount}`
-            : (MEDIA_LABEL[item.mediaType] || 'Медиа');
+            : item.isSavedMedia
+              ? 'Сохранено'
+              : (MEDIA_LABEL[item.mediaType] || 'Медиа');
         const statusClass = item.isDeleted ? 'del' : item.editedCount ? 'edit' : 'blue';
         const preview = item.locked
           ? '🔒 Скрыто — активируй Pro'
@@ -1471,9 +1473,26 @@
           const item = allItems.find((x) => String(x.id) === el.dataset.id);
           if (!item) return;
           document.getElementById('modalTitle').textContent = item.senderName;
+          let mediaHtml = '';
+          if (!item.locked && item.mediaUrl) {
+            const authUrl = (tg && tg.initData)
+              ? `${item.mediaUrl}?initData=${encodeURIComponent(tg.initData)}`
+              : item.mediaUrl;
+            const mt = item.mediaType;
+            if (mt === 'photo' || mt === 'sticker') {
+              mediaHtml = `<div style="margin:10px 0 12px;border-radius:14px;overflow:hidden;background:rgba(255,255,255,0.04)"><img src="${esc(authUrl)}" alt="${esc(MEDIA_LABEL[mt] || 'Медиа')}" style="display:block;width:100%;max-height:360px;object-fit:contain" /></div>`;
+            } else if (mt === 'video' || mt === 'video_note' || mt === 'animation') {
+              mediaHtml = `<div style="margin:10px 0 12px;border-radius:14px;overflow:hidden;background:rgba(255,255,255,0.04)"><video src="${esc(authUrl)}" controls playsinline preload="metadata" style="display:block;width:100%;max-height:360px"></video></div>`;
+            } else if (mt === 'voice' || mt === 'audio') {
+              mediaHtml = `<div style="margin:10px 0 12px"><audio src="${esc(authUrl)}" controls preload="metadata" style="width:100%"></audio></div>`;
+            } else {
+              mediaHtml = `<div style="margin:10px 0 12px"><a href="${esc(authUrl)}" target="_blank" rel="noopener" style="color:var(--tg-blue);text-decoration:none;font-weight:600">Открыть файл (${esc(MEDIA_LABEL[mt] || mt)})</a></div>`;
+            }
+          }
           const bodyHtml = item.locked
             ? `<div class="sheet-msg">🔒 Содержимое скрыто. Активируй <b>Pro</b>, чтобы видеть текст, медиа и историю правок.</div>`
             : `
+              ${mediaHtml}
               ${item.previousText ? `<div class="sheet-msg" style="color:var(--text-secondary)"><b>Было:</b><br />${esc(item.previousText)}</div>` : ''}
               <div class="sheet-msg">${item.previousText ? '<b>Стало:</b><br />' : ''}${item.text ? esc(item.text) : '<span style="color:var(--text-secondary)">Медиа без подписи</span>'}</div>
             `;

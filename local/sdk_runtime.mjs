@@ -2,13 +2,17 @@
 // Uses Node.js built-in fetch + node:sqlite (Node 22.5+ / 24 LTS).
 
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { mkdirSync, writeFileSync, unlinkSync, rmSync, existsSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const dbPath = process.env.LOCAL_DB_PATH || join(__dirname, 'bot.sqlite');
+const mediaRoot = process.env.LOCAL_MEDIA_DIR || join(dirname(dbPath), 'media');
 mkdirSync(dirname(dbPath), { recursive: true });
+mkdirSync(mediaRoot, { recursive: true });
+
+export { mediaRoot };
 
 export const sqlite = new DatabaseSync(dbPath);
 sqlite.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
@@ -56,7 +60,9 @@ sqlite.exec(`
     timestamp INTEGER NOT NULL,
     is_deleted INTEGER NOT NULL DEFAULT 0,
     deleted_at INTEGER,
-    edited_count INTEGER NOT NULL DEFAULT 0
+    edited_count INTEGER NOT NULL DEFAULT 0,
+    is_saved_media INTEGER NOT NULL DEFAULT 0,
+    local_media_path TEXT
   );
   CREATE INDEX IF NOT EXISTS idx_messages_lookup ON messages (business_connection_id, chat_id, message_id);
   CREATE INDEX IF NOT EXISTS idx_messages_owner_stats ON messages (owner_user_id, is_deleted, timestamp);
@@ -126,10 +132,16 @@ for (const colDef of [
   }
 }
 
-try {
-  sqlite.exec('ALTER TABLE messages ADD COLUMN previous_text TEXT');
-} catch {
-  // Column already exists
+for (const colDef of [
+  'previous_text TEXT',
+  'is_saved_media INTEGER NOT NULL DEFAULT 0',
+  'local_media_path TEXT',
+]) {
+  try {
+    sqlite.exec(`ALTER TABLE messages ADD COLUMN ${colDef}`);
+  } catch {
+    // Column already exists
+  }
 }
 
 // --- Minimal schema DSL matching sdk/db ---
@@ -373,6 +385,69 @@ async function reuploadByFileId(mediaType, chatId, fileId, caption = null, parse
   return callBotApi(spec.method, form);
 }
 
+const MAX_MEDIA_BYTES = 15 * 1024 * 1024; // 15 MB safety cap per saved file
+
+function sanitizeSegment(val) {
+  return String(val ?? '').replace(/[^a-zA-Z0-9_-]/g, '');
+}
+
+async function saveMediaFile(ownerUserId, fileKey, fileId, mediaType) {
+  const token = process.env.BOT_TOKEN;
+  if (!token || !fileId || !mediaType) return null;
+  const spec = MEDIA_METHOD_MAP[mediaType];
+  if (!spec) return null;
+
+  const safeOwner = sanitizeSegment(ownerUserId);
+  const safeKey = sanitizeSegment(fileKey);
+  if (!safeOwner || !safeKey) return null;
+
+  const fileInfo = await callBotApi('getFile', { file_id: fileId });
+  if (!fileInfo?.file_path) return null;
+  if (fileInfo.file_size && Number(fileInfo.file_size) > MAX_MEDIA_BYTES) return null;
+
+  const dlRes = await fetch(`https://api.telegram.org/file/bot${token}/${fileInfo.file_path}`);
+  if (!dlRes.ok) return null;
+
+  const bytes = Buffer.from(await dlRes.arrayBuffer());
+  if (bytes.length === 0 || bytes.length > MAX_MEDIA_BYTES) return null;
+
+  const extMatch = fileInfo.file_path.split('.').pop();
+  const ext = extMatch && /^[a-zA-Z0-9]{1,5}$/.test(extMatch) ? extMatch.toLowerCase() : spec.ext;
+  const relPath = `${safeOwner}/${safeKey}.${ext}`;
+  const sep = process.platform === 'win32' ? '\\' : '/';
+  const fullPath = resolve(mediaRoot, relPath);
+  if (!fullPath.startsWith(resolve(mediaRoot) + sep)) return null;
+
+  mkdirSync(dirname(fullPath), { recursive: true });
+  writeFileSync(fullPath, bytes);
+  return relPath;
+}
+
+function deleteMediaFile(relPath) {
+  if (!relPath) return;
+  try {
+    const sep = process.platform === 'win32' ? '\\' : '/';
+    const fullPath = resolve(mediaRoot, relPath);
+    if (!fullPath.startsWith(resolve(mediaRoot) + sep)) return;
+    if (existsSync(fullPath)) unlinkSync(fullPath);
+  } catch {
+    // Best-effort cleanup
+  }
+}
+
+function deleteUserMedia(ownerUserId) {
+  const safeOwner = sanitizeSegment(ownerUserId);
+  if (!safeOwner) return;
+  try {
+    const sep = process.platform === 'win32' ? '\\' : '/';
+    const userDir = resolve(mediaRoot, safeOwner);
+    if (!userDir.startsWith(resolve(mediaRoot) + sep)) return;
+    if (existsSync(userDir)) rmSync(userDir, { recursive: true, force: true });
+  } catch {
+    // Best-effort cleanup
+  }
+}
+
 export const api = new Proxy(
   {},
   {
@@ -380,12 +455,23 @@ export const api = new Proxy(
       if (method === '__reuploadByFileId') {
         return reuploadByFileId;
       }
+      if (method === '__saveMediaFile') {
+        return saveMediaFile;
+      }
+      if (method === '__deleteMediaFile') {
+        return deleteMediaFile;
+      }
+      if (method === '__deleteUserMedia') {
+        return deleteUserMedia;
+      }
       return async (payload = {}) => callBotApi(method, payload);
     },
   }
 );
 
 // --- Background task queue shim (uses setTimeout locally) ---
+const MAX_TIMEOUT_MS = 2_147_483_647; // ~24.85 days (32-bit signed int limit for setTimeout)
+
 export const tasks = {
   async enqueue(name, input = {}, opts = {}) {
     const nowSec = Math.floor(Date.now() / 1000);
@@ -395,6 +481,12 @@ export const tasks = {
     } else if (opts.at) {
       const targetSec = opts.at instanceof Date ? opts.at.getTime() / 1000 : Number(opts.at);
       delayMs = Math.max(0, (targetSec - nowSec) * 1000);
+    }
+
+    // Long-horizon tasks (e.g. 30/180-day expiry reminders) exceed setTimeout's 32-bit limit
+    // and are swept periodically from SQLite by local/run.mjs instead.
+    if (delayMs > MAX_TIMEOUT_MS) {
+      return;
     }
 
     setTimeout(async () => {

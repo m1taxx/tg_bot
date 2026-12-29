@@ -36,6 +36,36 @@ export default async function (message) {
     message.message_id
   );
 
+  // Never track or notify about the owner's own message edits anywhere.
+  const isOwnMessage =
+    (message.from?.id !== null &&
+      message.from?.id !== undefined &&
+      Number(message.from.id) === Number(owner.userId)) ||
+    (prev?.senderId !== null &&
+      prev?.senderId !== undefined &&
+      Number(prev.senderId) === Number(owner.userId));
+
+  if (isOwnMessage) {
+    if (prev) {
+      await db
+        .update(messages)
+        .set({
+          text: newText || null,
+          mediaType: mediaType ?? prev.mediaType,
+          fileId: fileId ?? prev.fileId,
+        })
+        .where(
+          and(
+            eq(messages.id, prev.id),
+            eq(messages.businessConnectionId, message.business_connection_id)
+          )
+        )
+        .run()
+        .catch(() => {});
+    }
+    return;
+  }
+
   // If the original message wasn't stored yet, save current snapshot and return silently.
   if (!prev) {
     try {

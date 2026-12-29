@@ -1,4 +1,5 @@
 import { api, db } from 'sdk';
+import { and, eq } from 'sdk/db';
 import { messages } from '../schema.js';
 import {
   getUserByBusinessConnectionId,
@@ -17,21 +18,79 @@ const SAVE_TRIGGERS = new Set(['.', '!', '+', 'save', 'сохр', 'збереж�
 
 async function trySaveReplyMedia(message, owner, hasPro, strings) {
   const reply = message.reply_to_message;
-  if (!reply) return;
+  if (!reply) return false;
 
   // Trigger only for messages sent by the account owner
-  if (message.from?.id !== owner.userId) return;
+  if (message.from?.id !== owner.userId) return false;
 
   const { mediaType, fileId } = extractMedia(reply);
-  if (!mediaType || !fileId) return;
+  if (!mediaType || !fileId) return false;
 
   const cmdText = String(message.text ?? message.caption ?? '').trim().toLowerCase();
   const isProtected = Boolean(reply.has_protected_content);
   const isQuickTrigger = SAVE_TRIGGERS.has(cmdText);
 
-  if (!isProtected && !isQuickTrigger) return;
+  if (!isProtected && !isQuickTrigger) return false;
 
-  const replySender = escapeHtml(formatSenderName(reply.from, strings.unknown_user));
+  const replySenderName = formatSenderName(reply.from, strings.unknown_user);
+  const replySender = escapeHtml(replySenderName);
+
+  // Save media file to per-user local storage (best-effort) so it stays viewable in Mini App
+  let localMediaPath = null;
+  if (typeof api.__saveMediaFile === 'function') {
+    const fileKey = `saved_${message.chat.id}_${reply.message_id || Date.now()}`;
+    localMediaPath = await api.__saveMediaFile(owner.userId, fileKey, fileId, mediaType).catch(() => null);
+  }
+
+  // Persist captured disappearing/protected media into messages archive
+  try {
+    const existingReply = reply.message_id
+      ? await getMessageStrict(message.business_connection_id, message.chat.id, reply.message_id)
+      : null;
+
+    if (existingReply) {
+      await db
+        .update(messages)
+        .set({
+          mediaType,
+          fileId,
+          isSavedMedia: 1,
+          localMediaPath: localMediaPath ?? existingReply.localMediaPath ?? null,
+          text: existingReply.text ?? (reply.caption ?? null),
+        })
+        .where(
+          and(
+            eq(messages.id, existingReply.id),
+            eq(messages.businessConnectionId, message.business_connection_id)
+          )
+        )
+        .run();
+    } else {
+      await db
+        .insert(messages)
+        .values({
+          ownerUserId: owner.userId,
+          businessConnectionId: message.business_connection_id,
+          chatId: message.chat.id,
+          messageId: reply.message_id || -Math.floor(Date.now() / 1000),
+          replyToMessageId: null,
+          senderId: reply.from?.id ?? null,
+          senderName: replySenderName,
+          text: reply.caption ?? null,
+          mediaType,
+          fileId,
+          timestamp: reply.date || message.date || Math.floor(Date.now() / 1000),
+          isDeleted: 0,
+          deletedAt: null,
+          editedCount: 0,
+          isSavedMedia: 1,
+          localMediaPath,
+        })
+        .run();
+    }
+  } catch (err) {
+    console.warn('reply media persist error:', err?.message || err);
+  }
 
   try {
     if (!hasPro) {
@@ -41,7 +100,7 @@ async function trySaveReplyMedia(message, owner, hasPro, strings) {
         parse_mode: 'HTML',
         reply_markup: buildPaywallKeyboard(strings),
       });
-      return;
+      return isQuickTrigger;
     }
 
     const lines = [
@@ -64,10 +123,11 @@ async function trySaveReplyMedia(message, owner, hasPro, strings) {
   } catch (err) {
     if (isBotBlockedError(err)) {
       await disableUser(owner.userId);
-      return;
+      return isQuickTrigger;
     }
     console.warn('reply media save error:', err?.description || err?.message || err);
   }
+  return isQuickTrigger;
 }
 
 export default async function (message) {
@@ -119,7 +179,10 @@ export default async function (message) {
   }
 
   // Attempt to capture disappearing/protected media when owner replies to it.
-  await trySaveReplyMedia(message, owner, hasPro, strings);
+  const consumedTrigger = await trySaveReplyMedia(message, owner, hasPro, strings);
+  if (consumedTrigger) {
+    return;
+  }
 
   const { mediaType, fileId } = extractMedia(message);
   const textContent = message.text ?? message.caption ?? null;

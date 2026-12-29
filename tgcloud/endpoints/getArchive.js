@@ -21,12 +21,16 @@ export default async function (input, ctx) {
   const showSelf = user?.notifySelfDeleted === 1;
 
   const conditions = [eq(messages.ownerUserId, userId)];
+  const onlyEvents = sql`(${messages.isDeleted} = 1 OR ${messages.editedCount} > 0 OR ${messages.isSavedMedia} = 1)`;
   if (filter === 'deleted') {
     conditions.push(eq(messages.isDeleted, 1));
   } else if (filter === 'edited') {
     conditions.push(sql`${messages.editedCount} > 0`);
   } else if (filter === 'media') {
     conditions.push(sql`${messages.mediaType} IS NOT NULL`);
+    conditions.push(onlyEvents);
+  } else {
+    conditions.push(onlyEvents);
   }
 
   // Cap SQL rows to avoid loading huge archives into memory
@@ -49,28 +53,42 @@ export default async function (input, ctx) {
 
   const vipSet = new Set(vips.map((v) => v.chatId));
 
-  const visibleRows = showSelf
-    ? rows
-    : rows.filter((r) => r.senderId === null || r.senderId === undefined || Number(r.senderId) !== Number(userId));
+  // Always hide the owner's own edits everywhere (even legacy rows).
+  // Own deletions appear only when notifySelfDeleted is enabled.
+  const visibleRows = rows.filter((r) => {
+    const isOwn = r.senderId !== null && r.senderId !== undefined && Number(r.senderId) === Number(userId);
+    if (!isOwn) return true;
+    const isDeleted = Boolean(r.isDeleted);
+    const isSaved = Boolean(r.isSavedMedia);
+    if (!isDeleted && !isSaved && (r.editedCount || 0) > 0) return false;
+    return showSelf || isSaved;
+  });
 
-  let items = visibleRows.map((r) => ({
-    id: r.id,
-    chatId: r.chatId,
-    messageId: r.messageId,
-    senderId: r.senderId,
-    senderName: r.senderName || 'User',
-    text: hasPro ? (r.text || '') : '',
-    previousText: hasPro ? (r.previousText || null) : null,
-    mediaType: r.mediaType,
-    timestamp: r.timestamp,
-    deletedAt: r.deletedAt,
-    isDeleted: Boolean(r.isDeleted),
-    editedCount: r.editedCount || 0,
-    isVip: vipSet.has(r.chatId),
-    isOwn: r.senderId !== null && r.senderId !== undefined && Number(r.senderId) === Number(userId),
-    locked: !hasPro,
-    lifetimeSec: r.deletedAt && r.deletedAt >= r.timestamp ? r.deletedAt - r.timestamp : null,
-  }));
+  let items = visibleRows.map((r) => {
+    const isOwn = r.senderId !== null && r.senderId !== undefined && Number(r.senderId) === Number(userId);
+    const hasMedia = Boolean(r.mediaType);
+    return {
+      id: r.id,
+      chatId: r.chatId,
+      messageId: r.messageId,
+      senderId: r.senderId,
+      senderName: r.senderName || 'User',
+      text: hasPro ? (r.text || '') : '',
+      previousText: hasPro ? (r.previousText || null) : null,
+      mediaType: r.mediaType,
+      hasMedia,
+      mediaUrl: hasPro && hasMedia && (r.localMediaPath || r.fileId) ? `/api/media/${r.id}` : null,
+      timestamp: r.timestamp,
+      deletedAt: r.deletedAt,
+      isDeleted: Boolean(r.isDeleted),
+      isSavedMedia: Boolean(r.isSavedMedia),
+      editedCount: r.editedCount || 0,
+      isVip: vipSet.has(r.chatId),
+      isOwn,
+      locked: !hasPro,
+      lifetimeSec: r.deletedAt && r.deletedAt >= r.timestamp ? r.deletedAt - r.timestamp : null,
+    };
+  });
 
   if (query) {
     items = items.filter(

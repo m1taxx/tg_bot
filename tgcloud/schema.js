@@ -60,6 +60,8 @@ export const messages = table(
     isDeleted: integer('is_deleted').notNull().default(0),
     deletedAt: integer('deleted_at'),
     editedCount: integer('edited_count').notNull().default(0),
+    isSavedMedia: integer('is_saved_media').notNull().default(0),
+    localMediaPath: text('local_media_path'),
   },
   (t) => [
     index('idx_messages_lookup').on(t.businessConnectionId, t.chatId, t.messageId),

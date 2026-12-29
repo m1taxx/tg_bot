@@ -84,9 +84,22 @@ export default async function (deletedEvent) {
         continue;
       }
 
+      const isOwnMessage = saved.senderId !== null && saved.senderId !== undefined && Number(saved.senderId) === Number(owner.userId);
+
+      // Persist deleted contact media to per-user local storage (best-effort)
+      let localMediaPath = saved.localMediaPath ?? null;
+      if (!isOwnMessage && saved.mediaType && saved.fileId && !localMediaPath && typeof api.__saveMediaFile === 'function') {
+        const fileKey = `del_${chatId}_${msgId}_${saved.id}`;
+        localMediaPath = await api.__saveMediaFile(owner.userId, fileKey, saved.fileId, saved.mediaType).catch(() => null);
+      }
+
       await db
         .update(messages)
-        .set({ isDeleted: 1, deletedAt: now })
+        .set({
+          isDeleted: 1,
+          deletedAt: now,
+          ...(localMediaPath ? { localMediaPath } : {}),
+        })
         .where(
           and(
             eq(messages.id, saved.id),
@@ -96,7 +109,6 @@ export default async function (deletedEvent) {
         .run();
 
       // 1A: Silently archive own deletions when notifySelfDeleted is disabled (default).
-      const isOwnMessage = saved.senderId !== null && saved.senderId !== undefined && Number(saved.senderId) === Number(owner.userId);
       if (isOwnMessage && !notifySelf) {
         continue;
       }

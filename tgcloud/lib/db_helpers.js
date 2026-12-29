@@ -1,4 +1,4 @@
-import { db } from 'sdk';
+import { api, db } from 'sdk';
 import { eq, and, desc, sql } from 'sdk/db';
 import { users, messages, vipChats, contactProfiles, payments, trialClaims, botState } from '../schema.js';
 import { BOT_CONFIG } from './config.js';
@@ -638,6 +638,9 @@ export async function deleteAllUserData(userId) {
   }
   if (user?.referralRewarded) {
     await markReferralUsed(userId);
+  }
+  if (typeof api.__deleteUserMedia === 'function') {
+    api.__deleteUserMedia(userId);
   }
   await db.delete(messages).where(eq(messages.ownerUserId, userId)).run();
   await db.delete(vipChats).where(eq(vipChats.ownerUserId, userId)).run();

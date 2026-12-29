@@ -1,4 +1,4 @@
-import { db } from 'sdk';
+import { api, db } from 'sdk';
 import { and, eq, sql } from 'sdk/db';
 import { messages, users } from '../schema.js';
 import { RETENTION_DAYS_BY_PLAN, isProActive } from '../lib/db_helpers.js';
@@ -23,6 +23,25 @@ export default async function () {
     if (activePro) activeProIds.add(u.userId);
 
     const cutoff = activePro ? proCutoff : freeCutoff;
+
+    // Delete any saved local media files for expired rows (best-effort)
+    if (typeof api.__deleteMediaFile === 'function') {
+      const expiring = await db
+        .select()
+        .from(messages)
+        .where(
+          and(
+            eq(messages.ownerUserId, u.userId),
+            sql`${messages.timestamp} < ${cutoff}`,
+            sql`${messages.localMediaPath} IS NOT NULL`
+          )
+        )
+        .all();
+      for (const row of expiring) {
+        api.__deleteMediaFile(row.localMediaPath);
+      }
+    }
+
     await db
       .delete(messages)
       .where(
@@ -43,6 +62,9 @@ export default async function () {
 
   for (const row of orphanCandidates) {
     if (!remainingUserIds.has(row.ownerUserId)) {
+      if (row.localMediaPath && typeof api.__deleteMediaFile === 'function') {
+        api.__deleteMediaFile(row.localMediaPath);
+      }
       await db.delete(messages).where(eq(messages.id, row.id)).run();
     }
   }

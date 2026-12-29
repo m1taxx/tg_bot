@@ -94,8 +94,25 @@ function sendJson(res, status, data) {
   res.end(JSON.stringify(data));
 }
 
+const MIME_BY_EXT = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  mp4: 'video/mp4',
+  mov: 'video/quicktime',
+  webm: 'video/webm',
+  ogg: 'audio/ogg',
+  oga: 'audio/ogg',
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  pdf: 'application/pdf',
+};
+
 const server = http.createServer(async (req, res) => {
-  const pathname = (req.url || '/').split('?')[0];
+  const urlObj = new URL(req.url || '/', 'http://127.0.0.1');
+  const pathname = urlObj.pathname;
 
   if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
     const html = fs.readFileSync(HTML_PATH, 'utf8');
@@ -111,6 +128,111 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && pathname === '/health') {
     return sendJson(res, 200, { ok: true });
+  }
+
+  if (req.method === 'GET' && pathname.startsWith('/api/media/')) {
+    const msgId = Number(pathname.slice('/api/media/'.length));
+    if (!Number.isInteger(msgId) || msgId <= 0) {
+      return sendJson(res, 400, { ok: false, error: 'Invalid media ID' });
+    }
+
+    const authHeader = String(req.headers['authorization'] || '');
+    const tmaToken = authHeader.toLowerCase().startsWith('tma ') ? authHeader.slice(4).trim() : '';
+    const rawInitData =
+      req.headers['x-telegram-init-data'] ||
+      tmaToken ||
+      urlObj.searchParams.get('initData') ||
+      '';
+
+    const { user: tgUser, error: authErr } = verifyInitData(rawInitData);
+    if (!tgUser?.id) {
+      return sendJson(res, 401, { ok: false, error: authErr || 'Invalid Telegram initData' });
+    }
+
+    try {
+      const [{ api, db, mediaRoot }, { and, eq }, { messages }, { getUserById, isProActive }] =
+        await Promise.all([
+          import('sdk'),
+          import('sdk/db'),
+          import('../tgcloud/schema.js'),
+          import('../tgcloud/lib/db_helpers.js'),
+        ]);
+
+      const user = await getUserById(tgUser.id);
+      if (!isProActive(user)) {
+        return sendJson(res, 403, { ok: false, error: 'Pro required' });
+      }
+
+      const row = await db
+        .select()
+        .from(messages)
+        .where(and(eq(messages.id, msgId), eq(messages.ownerUserId, tgUser.id)))
+        .get();
+      if (!row || !row.mediaType) {
+        return sendJson(res, 404, { ok: false, error: 'Media not found' });
+      }
+
+      let relPath = row.localMediaPath;
+      let fullPath = relPath ? path.resolve(mediaRoot, relPath) : null;
+      const safeRoot = path.resolve(mediaRoot) + path.sep;
+
+      if ((!fullPath || !fullPath.startsWith(safeRoot) || !fs.existsSync(fullPath)) && row.fileId && typeof api.__saveMediaFile === 'function') {
+        const cached = await api.__saveMediaFile(tgUser.id, `msg_${row.id}`, row.fileId, row.mediaType).catch(() => null);
+        if (cached) {
+          relPath = cached;
+          fullPath = path.resolve(mediaRoot, cached);
+          await db
+            .update(messages)
+            .set({ localMediaPath: cached })
+            .where(and(eq(messages.id, row.id), eq(messages.ownerUserId, tgUser.id)))
+            .run()
+            .catch(() => {});
+        }
+      }
+
+      if (!fullPath || !fullPath.startsWith(safeRoot) || !fs.existsSync(fullPath)) {
+        return sendJson(res, 404, { ok: false, error: 'Media file unavailable' });
+      }
+
+      const ext = path.extname(fullPath).slice(1).toLowerCase();
+      const mime = MIME_BY_EXT[ext] || 'application/octet-stream';
+      const stat = fs.statSync(fullPath);
+      const totalSize = stat.size;
+      const rangeHeader = req.headers['range'];
+
+      if (rangeHeader) {
+        const m = /^bytes=(\d*)-(\d*)$/.exec(String(rangeHeader).trim());
+        if (m) {
+          const start = m[1] ? Number(m[1]) : 0;
+          const end = m[2] ? Math.min(totalSize - 1, Number(m[2])) : totalSize - 1;
+          if (Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end >= start && start < totalSize) {
+            res.writeHead(206, {
+              'Content-Type': mime,
+              'Content-Range': `bytes ${start}-${end}/${totalSize}`,
+              'Accept-Ranges': 'bytes',
+              'Content-Length': end - start + 1,
+              'Cache-Control': 'private, max-age=86400',
+              'X-Content-Type-Options': 'nosniff',
+            });
+            fs.createReadStream(fullPath, { start, end }).pipe(res);
+            return;
+          }
+        }
+      }
+
+      res.writeHead(200, {
+        'Content-Type': mime,
+        'Content-Length': totalSize,
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'private, max-age=86400',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      fs.createReadStream(fullPath).pipe(res);
+      return;
+    } catch (err) {
+      console.error('API media error:', err?.message || err);
+      return sendJson(res, 500, { ok: false, error: 'Failed to load media' });
+    }
   }
 
   if (req.method === 'POST' && pathname.startsWith('/api/')) {
