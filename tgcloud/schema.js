@@ -66,6 +66,7 @@ export const messages = table(
   (t) => [
     index('idx_messages_lookup').on(t.businessConnectionId, t.chatId, t.messageId),
     index('idx_messages_owner_stats').on(t.ownerUserId, t.isDeleted, t.timestamp),
+    index('idx_messages_owner_chat_ts').on(t.ownerUserId, t.chatId, t.timestamp),
     index('idx_messages_timestamp').on(t.timestamp),
   ]
 );

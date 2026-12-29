@@ -65,6 +65,7 @@ sqlite.exec(`
     local_media_path TEXT
   );
   CREATE INDEX IF NOT EXISTS idx_messages_owner_stats ON messages (owner_user_id, is_deleted, timestamp);
+  CREATE INDEX IF NOT EXISTS idx_messages_owner_chat_ts ON messages (owner_user_id, chat_id, timestamp);
   CREATE INDEX IF NOT EXISTS idx_messages_timestamp ON messages (timestamp);
 
   CREATE TABLE IF NOT EXISTS vip_chats (

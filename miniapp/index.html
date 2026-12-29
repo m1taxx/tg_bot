@@ -968,6 +968,172 @@
       color: var(--text-secondary);
       font-size: 14px;
     }
+    /* Per-chat Events Timeline Overlay (Liquid Glass) */
+    .chat-view {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      flex-direction: column;
+      background:
+        radial-gradient(ellipse 90% 45% at 50% -10%, rgba(47, 150, 255, 0.14), transparent 65%),
+        var(--bg, #080f18);
+    }
+    .chat-view.open { display: flex; }
+
+    .chat-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 14px;
+      background: rgba(12, 22, 36, 0.78);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+    }
+
+    .chat-back {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text, #eef4fb);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .chat-back:active { transform: scale(0.94); }
+
+    .chat-header-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .chat-header-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text, #eef4fb);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-header-sub {
+      font-size: 12px;
+      color: var(--text-secondary, #8fa3ba);
+    }
+
+    .chat-scroll {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 12px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-date-sep {
+      align-self: center;
+      margin: 8px 0 4px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary, #9db2c9);
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+    }
+
+    .chat-bubble {
+      max-width: 84%;
+      padding: 9px 12px;
+      border-radius: 16px;
+      background: rgba(22, 34, 52, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--text, #eef4fb);
+      align-self: flex-start;
+      word-break: break-word;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+    }
+    .chat-bubble.own {
+      align-self: flex-end;
+      background: rgba(33, 86, 150, 0.62);
+      border-color: rgba(88, 166, 255, 0.24);
+    }
+    .chat-bubble.deleted {
+      border-color: rgba(255, 92, 92, 0.38);
+    }
+    .chat-bubble.highlight {
+      box-shadow: 0 0 0 2px var(--tg-blue-bright, #58a6ff), 0 6px 20px rgba(47, 150, 255, 0.35);
+    }
+
+    .chat-tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 5px;
+    }
+    .chat-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.01em;
+    }
+    .chat-tag.del { background: rgba(255, 92, 92, 0.18); color: #ff8e8e; }
+    .chat-tag.edit { background: rgba(255, 193, 7, 0.18); color: #ffd45e; }
+    .chat-tag.saved { background: rgba(47, 150, 255, 0.2); color: #7ec0ff; }
+
+    .chat-prev {
+      font-size: 12px;
+      color: var(--text-secondary, #9db2c9);
+      padding: 5px 8px;
+      margin-bottom: 5px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border-left: 2px solid rgba(255, 193, 7, 0.55);
+    }
+    .chat-text {
+      font-size: 14px;
+      line-height: 1.38;
+      white-space: pre-wrap;
+    }
+    .chat-meta {
+      margin-top: 5px;
+      font-size: 11px;
+      color: var(--text-secondary, #8fa3ba);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .chat-media-note {
+      font-size: 12px;
+      color: var(--text-secondary, #9db2c9);
+      padding: 6px 9px;
+      margin-bottom: 6px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .chat-load-more {
+      align-self: center;
+      margin: 4px 0 8px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text, #eef4fb);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chat-empty {
+      margin: auto;
+      text-align: center;
+      color: var(--text-secondary, #8fa3ba);
+      font-size: 14px;
+      padding: 24px;
+    }
   </style>
 </head>
 <body>
@@ -1279,6 +1445,21 @@
     </div>
   </div>
 
+  <!-- Per-chat Events Timeline View -->
+  <div class="chat-view" id="chatView" aria-hidden="true">
+    <div class="chat-header">
+      <button class="chat-back" id="chatBack" aria-label="Назад">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </button>
+      <div class="avatar-wrap" id="chatHeaderAvatar"></div>
+      <div class="chat-header-info">
+        <div class="chat-header-name" id="chatHeaderName">Чат событий</div>
+        <div class="chat-header-sub" id="chatHeaderSub"></div>
+      </div>
+    </div>
+    <div class="chat-scroll" id="chatScroll"></div>
+  </div>
+
   <script>
     const tg = window.Telegram && window.Telegram.WebApp;
     if (tg) {
@@ -1520,9 +1701,27 @@
             ${item.deletedAt ? `<div class="sheet-kv"><span>Удалено</span><span>${fmtTime(item.deletedAt)} (${fmtDur(item.lifetimeSec)})</span></div>` : ''}
             ${item.mediaType ? `<div class="sheet-kv"><span>Тип файла</span><span>${esc(MEDIA_LABEL[item.mediaType] || item.mediaType)}</span></div>` : ''}
             ${bodyHtml}
+            <button class="secondary-btn" id="openChatFromModal" style="margin-top:10px;background:rgba(47,150,255,0.18);color:var(--tg-blue-bright)">Чат событий с этим пользователем</button>
           `;
+          const openChatBtn = document.getElementById('openChatFromModal');
+          if (openChatBtn) {
+            openChatBtn.addEventListener('click', () => {
+              document.getElementById('modalBackdrop').classList.remove('open');
+              openChatHistory(item.chatId, item.senderName, item.id, item.senderId);
+            });
+          }
           document.getElementById('modalBackdrop').classList.add('open');
         });
+        const avatarBtn = el.querySelector('.avatar-wrap');
+        if (avatarBtn) {
+          avatarBtn.style.cursor = 'pointer';
+          avatarBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const item = allItems.find((x) => String(x.id) === el.dataset.id);
+            if (!item) return;
+            openChatHistory(item.chatId, item.senderName, item.id, item.senderId);
+          });
+        }
       });
     }
 
@@ -1801,6 +2000,170 @@
     });
     document.getElementById('modalBackdrop').addEventListener('click', (e) => {
       if (e.target.id === 'modalBackdrop') e.target.classList.remove('open');
+    });
+
+    // --- Per-chat events timeline view ---
+    const chatState = { chatId: null, name: '', senderId: null, highlightId: null, items: [], hasMore: false, nextCursor: null, loading: false };
+
+    function fmtDateRu(unixSec) {
+      if (!unixSec) return '';
+      const d = new Date(unixSec * 1000);
+      return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+    }
+
+    function renderChatBubbles(preserveScrollFromBottom = false) {
+      const scrollEl = document.getElementById('chatScroll');
+      const prevHeight = scrollEl.scrollHeight;
+      const prevTop = scrollEl.scrollTop;
+
+      if (chatState.items.length === 0 && !chatState.loading) {
+        scrollEl.innerHTML = `<div class="chat-empty">В этом чате пока нет удалённых, изменённых или сохранённых медиа.</div>`;
+        return;
+      }
+
+      let html = '';
+      if (chatState.hasMore) {
+        html += `<button class="chat-load-more" id="chatLoadMore" ${chatState.loading ? 'disabled' : ''}>${chatState.loading ? 'Загрузка…' : '↑ Загрузить ещё'}</button>`;
+      }
+
+      let lastDate = '';
+      for (const m of chatState.items) {
+        const dStr = fmtDateRu(m.timestamp);
+        if (dStr && dStr !== lastDate) {
+          lastDate = dStr;
+          html += `<div class="chat-date-sep">${esc(dStr)}</div>`;
+        }
+
+        const tags = [];
+        if (m.isDeleted) tags.push(`<span class="chat-tag del">🗑 Удалено${m.lifetimeSec != null ? ` · ${fmtDur(m.lifetimeSec)}` : ''}</span>`);
+        if ((m.editedCount || 0) > 0) tags.push(`<span class="chat-tag edit">✏️ Изменено</span>`);
+        if (m.isSavedMedia) tags.push(`<span class="chat-tag saved">⏳ Сохранено</span>`);
+
+        let mediaHtml = '';
+        if (!m.locked && m.mediaUrl) {
+          const authUrl = (tg && tg.initData)
+            ? `${m.mediaUrl}?initData=${encodeURIComponent(tg.initData)}`
+            : m.mediaUrl;
+          const mt = m.mediaType;
+          if (mt === 'photo' || mt === 'sticker') {
+            mediaHtml = `<div style="margin:4px 0 6px;border-radius:10px;overflow:hidden"><img src="${esc(authUrl)}" alt="" loading="lazy" style="display:block;width:100%;max-height:280px;object-fit:contain" /></div>`;
+          } else if (mt === 'video_note' || mt === 'video' || mt === 'animation') {
+            mediaHtml = `<div style="margin:4px 0 6px;border-radius:10px;overflow:hidden"><video src="${esc(authUrl)}" controls playsinline preload="metadata" style="display:block;width:100%;max-height:280px"></video></div>`;
+          } else if (mt === 'voice' || mt === 'audio') {
+            mediaHtml = `<div style="margin:4px 0 6px"><audio src="${esc(authUrl)}" controls preload="metadata" style="width:100%;min-width:210px"></audio></div>`;
+          }
+        } else if (!m.locked && m.mediaType && !m.mediaUrl) {
+          mediaHtml = `<div class="chat-media-note">📎 ${esc(MEDIA_LABEL[m.mediaType] || m.mediaType)} — отправлено в чат с ботом</div>`;
+        }
+
+        const bodyHtml = m.locked
+          ? `<div class="chat-text" style="color:var(--text-secondary)">🔒 Скрыто — активируй Pro</div>`
+          : `
+            ${mediaHtml}
+            ${m.previousText ? `<div class="chat-prev"><b>Было:</b> ${esc(m.previousText)}</div>` : ''}
+            ${m.text ? `<div class="chat-text">${esc(m.text)}</div>` : (!m.mediaType ? `<div class="chat-text" style="color:var(--text-secondary)">(без текста)</div>` : '')}
+          `;
+
+        const cls = ['chat-bubble'];
+        if (m.isOwn) cls.push('own');
+        if (m.isDeleted) cls.push('deleted');
+        if (chatState.highlightId && String(m.id) === String(chatState.highlightId)) cls.push('highlight');
+
+        html += `
+          <div class="${cls.join(' ')}" data-msg-id="${m.id}">
+            ${tags.length ? `<div class="chat-tag-row">${tags.join('')}</div>` : ''}
+            ${bodyHtml}
+            <div class="chat-meta">${fmtTime(m.timestamp)}${m.deletedAt ? ` → ${fmtTime(m.deletedAt)}` : ''}</div>
+          </div>
+        `;
+      }
+
+      scrollEl.innerHTML = html;
+      const loadMoreBtn = document.getElementById('chatLoadMore');
+      if (loadMoreBtn) {
+        loadMoreBtn.addEventListener('click', () => loadChatPage(false));
+      }
+
+      document.getElementById('chatHeaderSub').textContent = `Chat ID ${chatState.chatId} · событий: ${chatState.items.length}${chatState.hasMore ? '+' : ''}`;
+
+      if (preserveScrollFromBottom) {
+        scrollEl.scrollTop = scrollEl.scrollHeight - prevHeight + prevTop;
+      } else if (chatState.highlightId) {
+        const targetEl = scrollEl.querySelector(`[data-msg-id="${chatState.highlightId}"]`);
+        if (targetEl) targetEl.scrollIntoView({ block: 'center', behavior: 'auto' });
+        else scrollEl.scrollTop = scrollEl.scrollHeight;
+      } else {
+        scrollEl.scrollTop = scrollEl.scrollHeight;
+      }
+    }
+
+    function loadChatPage(reset) {
+      if (chatState.loading) return;
+      chatState.loading = true;
+      if (reset) {
+        chatState.items = [];
+        chatState.hasMore = false;
+        chatState.nextCursor = null;
+        document.getElementById('chatScroll').innerHTML = `<div class="chat-empty">Загрузка…</div>`;
+      } else {
+        renderChatBubbles(true);
+      }
+
+      if (!isBackendAvailable) {
+        chatState.loading = false;
+        chatState.items = allItems.filter((i) => Number(i.chatId) === Number(chatState.chatId)).slice().reverse();
+        renderChatBubbles(false);
+        return;
+      }
+
+      const payload = { chatId: chatState.chatId, limit: 50 };
+      if (!reset && chatState.nextCursor) {
+        payload.beforeTimestamp = chatState.nextCursor.beforeTimestamp;
+        payload.beforeId = chatState.nextCursor.beforeId;
+      }
+
+      callEndpoint('getChatHistory', payload, (err, res) => {
+        chatState.loading = false;
+        if (err || !res) {
+          document.getElementById('chatScroll').innerHTML = `<div class="chat-empty">Ошибка загрузки: ${esc(err?.message || 'нет ответа')}</div>`;
+          return;
+        }
+        const incoming = res.items || [];
+        chatState.hasMore = Boolean(res.hasMore);
+        chatState.nextCursor = res.nextCursor || null;
+        chatState.items = reset ? incoming : [...incoming, ...chatState.items];
+        renderChatBubbles(!reset);
+      });
+    }
+
+    function openChatHistory(chatId, name, highlightId, senderId) {
+      chatState.chatId = Number(chatId);
+      chatState.name = name || `Chat ${chatId}`;
+      chatState.senderId = senderId || null;
+      chatState.highlightId = highlightId || null;
+
+      document.getElementById('chatHeaderName').textContent = chatState.name;
+      document.getElementById('chatHeaderSub').textContent = `Chat ID ${chatState.chatId}`;
+
+      const grad = pickAvatarGrad(chatState.name);
+      const avatarUid = chatState.senderId || (chatState.chatId > 0 ? chatState.chatId : null);
+      const avatarImg = (avatarUid && tg && tg.initData)
+        ? `<img src="/api/avatar/${encodeURIComponent(avatarUid)}?initData=${encodeURIComponent(tg.initData)}" alt="" onerror="this.remove()" />`
+        : '';
+      document.getElementById('chatHeaderAvatar').innerHTML =
+        `<div class="row-avatar" style="width:36px;height:36px;font-size:14px;background:${grad}">${esc((chatState.name || '?').slice(0, 1).toUpperCase())}${avatarImg}</div>`;
+
+      const view = document.getElementById('chatView');
+      view.classList.add('open');
+      view.setAttribute('aria-hidden', 'false');
+      if (tg?.HapticFeedback?.impactOccurred) tg.HapticFeedback.impactOccurred('light');
+      loadChatPage(true);
+    }
+
+    document.getElementById('chatBack').addEventListener('click', () => {
+      const view = document.getElementById('chatView');
+      view.classList.remove('open');
+      view.setAttribute('aria-hidden', 'true');
     });
 
     loadData();
