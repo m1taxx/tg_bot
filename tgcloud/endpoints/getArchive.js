@@ -64,9 +64,12 @@ export default async function (input, ctx) {
     return showSelf || isSaved;
   });
 
+  const DISK_MEDIA_TYPES = new Set(['photo', 'voice', 'video_note', 'sticker']);
+
   let items = visibleRows.map((r) => {
     const isOwn = r.senderId !== null && r.senderId !== undefined && Number(r.senderId) === Number(userId);
     const hasMedia = Boolean(r.mediaType);
+    const canServeMedia = Boolean(r.localMediaPath || (r.fileId && DISK_MEDIA_TYPES.has(r.mediaType)));
     return {
       id: r.id,
       chatId: r.chatId,
@@ -77,7 +80,7 @@ export default async function (input, ctx) {
       previousText: hasPro ? (r.previousText || null) : null,
       mediaType: r.mediaType,
       hasMedia,
-      mediaUrl: hasPro && hasMedia && (r.localMediaPath || r.fileId) ? `/api/media/${r.id}` : null,
+      mediaUrl: hasPro && hasMedia && canServeMedia ? `/api/media/${r.id}` : null,
       timestamp: r.timestamp,
       deletedAt: r.deletedAt,
       isDeleted: Boolean(r.isDeleted),
