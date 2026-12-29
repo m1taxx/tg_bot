@@ -265,9 +265,7 @@ export default async function (deletedEvent) {
       const sender = escapeHtml(saved.senderName || strings.unknown_user);
 
       const parts = [
-        strings.deleted_header(sender, vip),
-        strings.lifetime_label(lifetimeStr),
-        strings.chat_id_label(chatId),
+        strings.deleted_header(sender, chatId, lifetimeStr, vip),
       ];
 
       if (saved.replyToMessageId) {
@@ -276,18 +274,18 @@ export default async function (deletedEvent) {
           const replyPreview = replyMsg.text
             ? escapeHtml(truncate(replyMsg.text, 220))
             : strings.media_label(replyMsg.mediaType);
-          parts.push('', `${strings.reply_context_label} <i>${replyPreview}</i>`);
+          parts.push(`${strings.reply_context_label} <i>${replyPreview}</i>`);
         }
       }
 
       if (saved.mediaType) {
-        parts.push('', strings.media_label(saved.mediaType));
+        parts.push(strings.media_label(saved.mediaType));
       }
 
       if (saved.text) {
-        parts.push('', escapeHtml(truncate(saved.text, 3000)));
+        parts.push(`<code>${escapeHtml(truncate(saved.text, 3000))}</code>`);
       } else if (!saved.mediaType) {
-        parts.push('', `<i>${escapeHtml(strings.no_text)}</i>`);
+        parts.push(`<i>${escapeHtml(strings.no_text)}</i>`);
       }
 
       const alertHtml = parts.join('\n');

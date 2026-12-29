@@ -50,10 +50,7 @@ export function buildPaywallKeyboard(strings) {
   return {
     inline_keyboard: [
       [
-        { text: strings.btn_unlock_pro(BOT_CONFIG.plans.pro_1m.stars), callback_data: 'nav:pro' },
-      ],
-      [
-        { text: strings.btn_invite_friend(BOT_CONFIG.referralBonusDays), callback_data: 'nav:ref' },
+        { text: strings.btn_show, callback_data: 'nav:pro' },
       ],
     ],
   };

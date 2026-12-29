@@ -61,6 +61,7 @@ const DICT = {
     btn_buy_1m: (stars) => `⭐ 1 месяц — ${stars} Stars`,
     btn_buy_6m: (stars) => `⭐ 6 месяцев — ${stars} Stars`,
     btn_unlock_pro: (stars) => `🔓 Открыть Pro (${stars} ⭐)`,
+    btn_show: 'Показать →',
     btn_invite_friend: (days) => `🎁 +${days} дн. за друга`,
     btn_renew_pro: '⭐ Продлить Pro',
     pro_page: (isPro, untilDate, refLink, bonusDays) =>
@@ -94,24 +95,13 @@ const DICT = {
       `Примерно через день (<b>${dateStr}</b>) закончится твой период Pro. После этого бот продолжит сохранять сообщения в архив, но текст, медиа и правки будут скрыты.\n\n` +
       `Продли подписку или пригласи друга, чтобы не потерять доступ.`,
     locked_deleted_alert: (sender, lifetimeStr, chatId, isVip, hasMedia) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🔒 <b>Удалено сообщение</b> — ${sender}\n` +
-      `⏱ Передумал(а) за <b>${lifetimeStr}</b>\n` +
-      `ID чата: <code>${chatId}</code>\n\n` +
-      (hasMedia
-        ? `📎 Содержимое и медиа скрыты. Сообщение уже сохранено в архиве — активируй Pro, чтобы открыть.`
-        : `Содержимое скрыто. Сообщение уже сохранено в архиве — активируй Pro, чтобы прочитать.`),
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}<b>${sender}</b> [<code>${chatId}</code>] удалил(а) сообщение · ${lifetimeStr} ${hasMedia ? '📎' : ''}🗑`,
     locked_edited_alert: (sender, chatId, isVip) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🔒 <b>Изменено сообщение</b> — ${sender}\n` +
-      `ID чата: <code>${chatId}</code>\n\n` +
-      `Текст «было / стало» скрыт. Правка уже сохранена в архиве — активируй Pro, чтобы посмотреть.`,
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}<b>${sender}</b> [<code>${chatId}</code>] изменил(а) сообщение ✏️`,
     locked_reply_media_alert: (sender, chatId, mediaType) =>
-      `🔒 <b>Исчезающее медиа (${mediaType})</b> — ${sender}\n` +
-      `ID чата: <code>${chatId}</code>\n\n` +
-      `Пересылка медиа доступна на тарифе Pro. Активируй Pro или пригласи друга.`,
+      `<b>${sender}</b> [<code>${chatId}</code>] прислал(а) исчезающее медиа (${mediaType}) ⏳`,
     locked_profile_alert: (chatId) =>
-      `🔒 <b>Собеседник изменил профиль</b>\n` +
-      `ID чата: <code>${chatId}</code>\n\n` +
-      `Новое имя или @username скрыты. Активируй Pro, чтобы видеть изменения.`,
+      `Собеседник [<code>${chatId}</code>] изменил(а) профиль 👤`,
     settings_title:
       '⚙️ <b>Настройки уведомлений</b>\n\n' +
       'Нажми на пункт, чтобы включить или выключить:',
@@ -124,16 +114,12 @@ const DICT = {
       `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🚨 <b>Массовое удаление</b>\n` +
       `Удалено <b>${count}</b> сообщений подряд (ID чата: <code>${chatId}</code>).`,
     bulk_digest_header: (count, chatId, isVip) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🚨 <b>Массовое удаление — ${count} сообщ.</b>\n` +
-      `ID чата: <code>${chatId}</code>`,
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}[<code>${chatId}</code>] удалено <b>${count}</b> сообщ. 🗑`,
     bulk_archive_only_alert: (count, chatId, isVip) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🚨 <b>Массовое удаление — ${count} сообщ.</b>\n` +
-      `ID чата: <code>${chatId}</code>\n\n` +
-      `<i>Чтобы не спамить уведомлениями, все сообщения сохранены в архиве.</i>`,
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}[<code>${chatId}</code>] удалено <b>${count}</b> сообщ. 🗑\n` +
+      `<i>Сохранено в архиве.</i>`,
     locked_bulk_deleted_alert: (count, chatId, isVip) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🔒 <b>Массовое удаление — ${count} сообщ.</b>\n` +
-      `ID чата: <code>${chatId}</code>\n\n` +
-      `Все сообщения уже сохранены в архиве — активируй Pro, чтобы прочитать и посмотреть медиа.`,
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}[<code>${chatId}</code>] удалено <b>${count}</b> сообщ. 🗑`,
     profile_changed_alert: (oldName, newName, oldUser, newUser, chatId) => {
       const rows = ['👤 <b>Собеседник изменил профиль</b>', `ID чата: <code>${chatId}</code>`];
       if (oldName !== newName) rows.push(`Имя: <s>${oldName || '—'}</s> → <b>${newName || '—'}</b>`);
@@ -163,10 +149,10 @@ const DICT = {
     delete_cancelled: 'Удаление отменено.',
     lang_prompt: '🌐 Выбери язык интерфейса:',
     lang_updated: '✅ Язык обновлён: <b>Русский</b>',
-    edited_header: (sender, isVip) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}✏️ <b>Изменено сообщение</b> — ${sender}`,
-    deleted_header: (sender, isVip) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🗑 <b>Удалено сообщение</b> — ${sender}`,
+    edited_header: (sender, chatId, isVip) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}<b>${sender}</b> [<code>${chatId}</code>] изменил(а) сообщение ✏️`,
+    deleted_header: (sender, chatId, lifetimeStr, isVip) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}<b>${sender}</b> [<code>${chatId}</code>] удалил(а) сообщение · ${lifetimeStr} 🗑`,
     lifetime_label: (dur) => `⏱ Передумал(а) за <b>${dur}</b>`,
     reply_context_label: '↩️ В ответ на:',
     no_text: '(без текста)',
@@ -253,6 +239,7 @@ const DICT = {
     btn_buy_1m: (stars) => `⭐ 1 місяць — ${stars} Stars`,
     btn_buy_6m: (stars) => `⭐ 6 місяців — ${stars} Stars`,
     btn_unlock_pro: (stars) => `🔓 Відкрити Pro (${stars} ⭐)`,
+    btn_show: 'Показати →',
     btn_invite_friend: (days) => `🎁 +${days} дн. за друга`,
     btn_renew_pro: '⭐ Продовжити Pro',
     pro_page: (isPro, untilDate, refLink, bonusDays) =>
@@ -286,24 +273,13 @@ const DICT = {
       `Приблизно через день (<b>${dateStr}</b>) закінчиться твій період Pro. Після цього бот продовжить зберігати повідомлення в архів, але текст, медіа та правки будуть приховані.\n\n` +
       `Продовж підписку або запроси друга, щоб не втратити доступ.`,
     locked_deleted_alert: (sender, lifetimeStr, chatId, isVip, hasMedia) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🔒 <b>Видалено повідомлення</b> — ${sender}\n` +
-      `⏱ Передумав(ла) за <b>${lifetimeStr}</b>\n` +
-      `ID чату: <code>${chatId}</code>\n\n` +
-      (hasMedia
-        ? `📎 Вміст і медіа приховані. Повідомлення вже збережено в архіві — активуй Pro, щоб відкрити.`
-        : `Вміст приховано. Повідомлення вже збережено в архіві — активуй Pro, щоб прочитати.`),
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}<b>${sender}</b> [<code>${chatId}</code>] видалив(ла) повідомлення · ${lifetimeStr} ${hasMedia ? '📎' : ''}🗑`,
     locked_edited_alert: (sender, chatId, isVip) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🔒 <b>Змінено повідомлення</b> — ${sender}\n` +
-      `ID чату: <code>${chatId}</code>\n\n` +
-      `Текст «було / стало» приховано. Правка вже збережена в архіві — активуй Pro, щоб подивитись.`,
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}<b>${sender}</b> [<code>${chatId}</code>] змінив(ла) повідомлення ✏️`,
     locked_reply_media_alert: (sender, chatId, mediaType) =>
-      `🔒 <b>Медіа, що зникає (${mediaType})</b> — ${sender}\n` +
-      `ID чату: <code>${chatId}</code>\n\n` +
-      `Пересилання медіа доступне на тарифі Pro. Активуй Pro або запроси друга.`,
+      `<b>${sender}</b> [<code>${chatId}</code>] надіслав(ла) зникаюче медіа (${mediaType}) ⏳`,
     locked_profile_alert: (chatId) =>
-      `🔒 <b>Співрозмовник змінив профіль</b>\n` +
-      `ID чату: <code>${chatId}</code>\n\n` +
-      `Нове імʼя або @username приховані. Активуй Pro, щоб бачити зміни.`,
+      `Співрозмовник [<code>${chatId}</code>] змінив(ла) профіль 👤`,
     settings_title:
       '⚙️ <b>Налаштування сповіщень</b>\n\n' +
       'Натисни на пункт, щоб увімкнути або вимкнути:',
@@ -316,16 +292,12 @@ const DICT = {
       `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🚨 <b>Масове видалення</b>\n` +
       `Видалено <b>${count}</b> повідомлень поспіль (ID чату: <code>${chatId}</code>).`,
     bulk_digest_header: (count, chatId, isVip) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🚨 <b>Масове видалення — ${count} повід.</b>\n` +
-      `ID чату: <code>${chatId}</code>`,
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}[<code>${chatId}</code>] видалено <b>${count}</b> повід. 🗑`,
     bulk_archive_only_alert: (count, chatId, isVip) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🚨 <b>Масове видалення — ${count} повід.</b>\n` +
-      `ID чату: <code>${chatId}</code>\n\n` +
-      `<i>Щоб не спамити сповіщеннями, усі повідомлення збережено в архіві.</i>`,
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}[<code>${chatId}</code>] видалено <b>${count}</b> повід. 🗑\n` +
+      `<i>Збережено в архіві.</i>`,
     locked_bulk_deleted_alert: (count, chatId, isVip) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🔒 <b>Масове видалення — ${count} повід.</b>\n` +
-      `ID чату: <code>${chatId}</code>\n\n` +
-      `Усі повідомлення вже збережено в архіві — активуй Pro, щоб прочитати й переглянути медіа.`,
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}[<code>${chatId}</code>] видалено <b>${count}</b> повід. 🗑`,
     profile_changed_alert: (oldName, newName, oldUser, newUser, chatId) => {
       const rows = ['👤 <b>Співрозмовник змінив профіль</b>', `ID чату: <code>${chatId}</code>`];
       if (oldName !== newName) rows.push(`Імʼя: <s>${oldName || '—'}</s> → <b>${newName || '—'}</b>`);
@@ -355,10 +327,10 @@ const DICT = {
     delete_cancelled: 'Видалення скасовано.',
     lang_prompt: '🌐 Обери мову інтерфейсу:',
     lang_updated: '✅ Мову оновлено: <b>Українська</b>',
-    edited_header: (sender, isVip) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}✏️ <b>Змінено повідомлення</b> — ${sender}`,
-    deleted_header: (sender, isVip) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🗑 <b>Видалено повідомлення</b> — ${sender}`,
+    edited_header: (sender, chatId, isVip) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}<b>${sender}</b> [<code>${chatId}</code>] змінив(ла) повідомлення ✏️`,
+    deleted_header: (sender, chatId, lifetimeStr, isVip) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}<b>${sender}</b> [<code>${chatId}</code>] видалив(ла) повідомлення · ${lifetimeStr} 🗑`,
     lifetime_label: (dur) => `⏱ Передумав(ла) за <b>${dur}</b>`,
     reply_context_label: '↩️ У відповідь на:',
     no_text: '(без тексту)',
@@ -445,6 +417,7 @@ const DICT = {
     btn_buy_1m: (stars) => `⭐ 1 month — ${stars} Stars`,
     btn_buy_6m: (stars) => `⭐ 6 months — ${stars} Stars`,
     btn_unlock_pro: (stars) => `🔓 Unlock Pro (${stars} ⭐)`,
+    btn_show: 'Show →',
     btn_invite_friend: (days) => `🎁 +${days}d per friend`,
     btn_renew_pro: '⭐ Renew Pro',
     pro_page: (isPro, untilDate, refLink, bonusDays) =>
@@ -478,24 +451,13 @@ const DICT = {
       `In about a day (<b>${dateStr}</b>), your Pro period ends. The bot will keep saving messages to your archive, but text, media, and edit diffs will be hidden.\n\n` +
       `Renew now or invite a friend to keep full access.`,
     locked_deleted_alert: (sender, lifetimeStr, chatId, isVip, hasMedia) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🔒 <b>Message deleted</b> — ${sender}\n` +
-      `⏱ Changed mind in <b>${lifetimeStr}</b>\n` +
-      `Chat ID: <code>${chatId}</code>\n\n` +
-      (hasMedia
-        ? `📎 Content & media hidden. Already saved in your archive — unlock Pro to view.`
-        : `Content hidden. Already saved in your archive — unlock Pro to read.`),
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}<b>${sender}</b> [<code>${chatId}</code>] deleted a message · ${lifetimeStr} ${hasMedia ? '📎' : ''}🗑`,
     locked_edited_alert: (sender, chatId, isVip) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🔒 <b>Message edited</b> — ${sender}\n` +
-      `Chat ID: <code>${chatId}</code>\n\n` +
-      `Before/after text is hidden. Already saved in your archive — unlock Pro to inspect.`,
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}<b>${sender}</b> [<code>${chatId}</code>] edited a message ✏️`,
     locked_reply_media_alert: (sender, chatId, mediaType) =>
-      `🔒 <b>Disappearing media (${mediaType})</b> — ${sender}\n` +
-      `Chat ID: <code>${chatId}</code>\n\n` +
-      `Media forwarding requires Pro. Activate Pro or invite a friend.`,
+      `<b>${sender}</b> [<code>${chatId}</code>] sent disappearing media (${mediaType}) ⏳`,
     locked_profile_alert: (chatId) =>
-      `🔒 <b>Contact updated profile</b>\n` +
-      `Chat ID: <code>${chatId}</code>\n\n` +
-      `New name or @username is hidden. Unlock Pro to see changes.`,
+      `Contact [<code>${chatId}</code>] updated their profile 👤`,
     settings_title:
       '⚙️ <b>Notification settings</b>\n\n' +
       'Tap an item to toggle it on or off:',
@@ -508,16 +470,12 @@ const DICT = {
       `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🚨 <b>Bulk deletion</b>\n` +
       `<b>${count}</b> messages deleted in a row (Chat ID: <code>${chatId}</code>).`,
     bulk_digest_header: (count, chatId, isVip) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🚨 <b>Bulk deletion — ${count} msgs</b>\n` +
-      `Chat ID: <code>${chatId}</code>`,
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}[<code>${chatId}</code>] deleted <b>${count}</b> msgs 🗑`,
     bulk_archive_only_alert: (count, chatId, isVip) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🚨 <b>Bulk deletion — ${count} msgs</b>\n` +
-      `Chat ID: <code>${chatId}</code>\n\n` +
-      `<i>To avoid notification spam, all messages are saved in your archive.</i>`,
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}[<code>${chatId}</code>] deleted <b>${count}</b> msgs 🗑\n` +
+      `<i>Saved in your archive.</i>`,
     locked_bulk_deleted_alert: (count, chatId, isVip) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🔒 <b>Bulk deletion — ${count} msgs</b>\n` +
-      `Chat ID: <code>${chatId}</code>\n\n` +
-      `All messages are already saved in your archive — activate Pro to read them and view media.`,
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}[<code>${chatId}</code>] deleted <b>${count}</b> msgs 🗑`,
     profile_changed_alert: (oldName, newName, oldUser, newUser, chatId) => {
       const rows = ['👤 <b>Contact updated profile</b>', `Chat ID: <code>${chatId}</code>`];
       if (oldName !== newName) rows.push(`Name: <s>${oldName || '—'}</s> → <b>${newName || '—'}</b>`);
@@ -547,10 +505,10 @@ const DICT = {
     delete_cancelled: 'Deletion cancelled.',
     lang_prompt: '🌐 Choose interface language:',
     lang_updated: '✅ Language updated: <b>English</b>',
-    edited_header: (sender, isVip) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}✏️ <b>Message edited</b> — ${sender}`,
-    deleted_header: (sender, isVip) =>
-      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}🗑 <b>Message deleted</b> — ${sender}`,
+    edited_header: (sender, chatId, isVip) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}<b>${sender}</b> [<code>${chatId}</code>] edited a message ✏️`,
+    deleted_header: (sender, chatId, lifetimeStr, isVip) =>
+      `${isVip ? '🚨 <b>[VIP]</b> ' : ''}<b>${sender}</b> [<code>${chatId}</code>] deleted a message · ${lifetimeStr} 🗑`,
     lifetime_label: (dur) => `⏱ Changed mind in <b>${dur}</b>`,
     reply_context_label: '↩️ Replying to:',
     no_text: '(no text)',
