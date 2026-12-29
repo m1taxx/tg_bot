@@ -227,6 +227,10 @@ export default async function (message) {
       })
       .run();
   } catch (err) {
+    const msg = String(err?.message || '').toLowerCase();
+    if (msg.includes('unique') || msg.includes('constraint')) {
+      return;
+    }
     console.error('business_message insert error:', err?.message || err);
   }
 }

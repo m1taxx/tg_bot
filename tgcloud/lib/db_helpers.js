@@ -321,89 +321,82 @@ export async function getAdminStats(period = 'all') {
   };
   const since = cutoffMap[period] ?? 0;
 
-  const [allUsers, allPayments, allMessages] = await Promise.all([
-    db.select().from(users).all(),
-    db.select().from(payments).all(),
-    db.select().from(messages).all(),
+  const [userAgg, paymentAgg, msgAgg] = await Promise.all([
+    db
+      .select({
+        totalUsers: sql`COUNT(*)`,
+        newUsers: sql`SUM(CASE WHEN COALESCE(${users.createdAt}, 0) >= ${since} THEN 1 ELSE 0 END)`,
+        connectedUsers: sql`SUM(CASE WHEN ${users.businessConnectionId} IS NOT NULL AND ${users.isEnabled} = 1 THEN 1 ELSE 0 END)`,
+        activeProUsers: sql`SUM(CASE WHEN ${users.plan} = 'pro' AND (${users.subscriptionUntil} IS NULL OR ${users.subscriptionUntil} > ${now}) THEN 1 ELSE 0 END)`,
+        expiredUsers: sql`SUM(CASE WHEN NOT (${users.plan} = 'pro' AND (${users.subscriptionUntil} IS NULL OR ${users.subscriptionUntil} > ${now})) AND COALESCE(${users.trialUsed}, 0) = 1 THEN 1 ELSE 0 END)`,
+        referredUsers: sql`SUM(CASE WHEN ${users.referredBy} IS NOT NULL THEN 1 ELSE 0 END)`,
+        rewardedReferrals: sql`SUM(CASE WHEN COALESCE(${users.referralRewarded}, 0) = 1 THEN 1 ELSE 0 END)`,
+      })
+      .from(users)
+      .get(),
+    db
+      .select({
+        paymentCount: sql`SUM(CASE WHEN COALESCE(${payments.paidAt}, 0) >= ${since} THEN 1 ELSE 0 END)`,
+        totalStars: sql`SUM(CASE WHEN COALESCE(${payments.paidAt}, 0) >= ${since} THEN COALESCE(${payments.starsAmount}, 0) ELSE 0 END)`,
+        plan1mCount: sql`SUM(CASE WHEN COALESCE(${payments.paidAt}, 0) >= ${since} AND ${payments.planId} = 'pro_1m' THEN 1 ELSE 0 END)`,
+        plan6mCount: sql`SUM(CASE WHEN COALESCE(${payments.paidAt}, 0) >= ${since} AND ${payments.planId} = 'pro_6m' THEN 1 ELSE 0 END)`,
+        uniqueBuyers: sql`COUNT(DISTINCT CASE WHEN COALESCE(${payments.paidAt}, 0) >= ${since} THEN ${payments.userId} END)`,
+        totalUniqueBuyers: sql`COUNT(DISTINCT ${payments.userId})`,
+      })
+      .from(payments)
+      .get(),
+    db
+      .select({
+        totalMessages: sql`COUNT(*)`,
+        deletedMessages: sql`SUM(CASE WHEN COALESCE(${messages.isDeleted}, 0) = 1 THEN 1 ELSE 0 END)`,
+      })
+      .from(messages)
+      .get(),
   ]);
 
-  let newUsers = 0;
-  let connectedUsers = 0;
-  let activeProUsers = 0;
-  let expiredUsers = 0;
-  let referredUsers = 0;
-  let rewardedReferrals = 0;
-
-  for (const u of allUsers) {
-    if ((u.createdAt || 0) >= since) newUsers += 1;
-    if (u.businessConnectionId && u.isEnabled) connectedUsers += 1;
-    const pro = isProActive(u);
-    if (pro) activeProUsers += 1;
-    else if (u.trialUsed) expiredUsers += 1;
-    if (u.referredBy) referredUsers += 1;
-    if (u.referralRewarded) rewardedReferrals += 1;
-  }
-
-  let paymentCount = 0;
-  let totalStars = 0;
-  let plan1mCount = 0;
-  let plan6mCount = 0;
-  const periodBuyers = new Set();
-  const totalBuyers = new Set();
-
-  for (const p of allPayments) {
-    totalBuyers.add(p.userId);
-    if ((p.paidAt || 0) >= since) {
-      paymentCount += 1;
-      totalStars += Number(p.starsAmount) || 0;
-      periodBuyers.add(p.userId);
-      if (p.planId === 'pro_1m') plan1mCount += 1;
-      if (p.planId === 'pro_6m') plan6mCount += 1;
-    }
-  }
-
-  let deletedMessages = 0;
-  for (const m of allMessages) {
-    if (m.isDeleted) deletedMessages += 1;
-  }
-
   return {
-    totalUsers: allUsers.length,
-    newUsers,
-    connectedUsers,
-    activeProUsers,
-    expiredUsers,
-    referredUsers,
-    rewardedReferrals,
-    paymentCount,
-    uniqueBuyers: periodBuyers.size,
-    totalUniqueBuyers: totalBuyers.size,
-    totalStars,
-    plan1mCount,
-    plan6mCount,
-    totalMessages: allMessages.length,
-    deletedMessages,
+    totalUsers: Number(userAgg?.totalUsers) || 0,
+    newUsers: Number(userAgg?.newUsers) || 0,
+    connectedUsers: Number(userAgg?.connectedUsers) || 0,
+    activeProUsers: Number(userAgg?.activeProUsers) || 0,
+    expiredUsers: Number(userAgg?.expiredUsers) || 0,
+    referredUsers: Number(userAgg?.referredUsers) || 0,
+    rewardedReferrals: Number(userAgg?.rewardedReferrals) || 0,
+    paymentCount: Number(paymentAgg?.paymentCount) || 0,
+    uniqueBuyers: Number(paymentAgg?.uniqueBuyers) || 0,
+    totalUniqueBuyers: Number(paymentAgg?.totalUniqueBuyers) || 0,
+    totalStars: Number(paymentAgg?.totalStars) || 0,
+    plan1mCount: Number(paymentAgg?.plan1mCount) || 0,
+    plan6mCount: Number(paymentAgg?.plan6mCount) || 0,
+    totalMessages: Number(msgAgg?.totalMessages) || 0,
+    deletedMessages: Number(msgAgg?.deletedMessages) || 0,
   };
 }
 
 export async function getAdminUserSummary(userId) {
-  const [msgs, pays] = await Promise.all([
-    db.select().from(messages).where(eq(messages.ownerUserId, userId)).all(),
-    db.select().from(payments).where(eq(payments.userId, userId)).all(),
+  const [msgAgg, payAgg] = await Promise.all([
+    db
+      .select({
+        msgCount: sql`COUNT(*)`,
+        delCount: sql`SUM(CASE WHEN COALESCE(${messages.isDeleted}, 0) = 1 THEN 1 ELSE 0 END)`,
+      })
+      .from(messages)
+      .where(eq(messages.ownerUserId, userId))
+      .get(),
+    db
+      .select({
+        payCount: sql`COUNT(*)`,
+        payStars: sql`SUM(COALESCE(${payments.starsAmount}, 0))`,
+      })
+      .from(payments)
+      .where(eq(payments.userId, userId))
+      .get(),
   ]);
-  let delCount = 0;
-  for (const m of msgs) {
-    if (m.isDeleted) delCount += 1;
-  }
-  let payStars = 0;
-  for (const p of pays) {
-    payStars += Number(p.starsAmount) || 0;
-  }
   return {
-    msgCount: msgs.length,
-    delCount,
-    payCount: pays.length,
-    payStars,
+    msgCount: Number(msgAgg?.msgCount) || 0,
+    delCount: Number(msgAgg?.delCount) || 0,
+    payCount: Number(payAgg?.payCount) || 0,
+    payStars: Number(payAgg?.payStars) || 0,
   };
 }
 

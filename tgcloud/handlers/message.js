@@ -315,6 +315,16 @@ export default async function (message) {
     return;
   }
 
+  if (cmd === '/paysupport') {
+    await api.sendMessage({
+      chat_id: message.chat.id,
+      text: strings.paysupport_text.replace('{userId}', String(user.userId)),
+      parse_mode: 'HTML',
+      reply_markup: buildMainKeyboard(strings),
+    });
+    return;
+  }
+
   if (cmd === '/delete_my_data') {
     await api.sendMessage({
       chat_id: message.chat.id,

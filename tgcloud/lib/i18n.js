@@ -192,6 +192,12 @@ const DICT = {
     unknown_user: 'Пользователь',
     period_btn_week: '7 дней',
     period_btn_month: '30 дней',
+    paysupport_text:
+      '💳 <b>Поддержка по оплате (Telegram Stars)</b>\n\n' +
+      'Если оплата прошла, но Pro не активировался, или есть вопрос по возврату/подписке:\n' +
+      '1. Проверь статус командой /status.\n' +
+      '2. Для возврата или решения вопроса напиши в поддержку, указав свой Telegram ID (<code>{userId}</code>) и дату оплаты.\n\n' +
+      '<i>Примечание: все платежи внутри бота обрабатываются исключительно через официальные Telegram Stars (XTR).</i>',
   },
   ua: {
     welcome: (name, botUsername) =>
@@ -370,6 +376,12 @@ const DICT = {
     unknown_user: 'Користувач',
     period_btn_week: '7 днів',
     period_btn_month: '30 днів',
+    paysupport_text:
+      '💳 <b>Підтримка з оплати (Telegram Stars)</b>\n\n' +
+      'Якщо оплата пройшла, але Pro не активувався, або є питання щодо повернення/підписки:\n' +
+      '1. Перевір статус командою /status.\n' +
+      '2. Для повернення або вирішення питання напиши в підтримку, вказавши свій Telegram ID (<code>{userId}</code>) і дату оплати.\n\n' +
+      '<i>Примітка: усі платежі всередині бота обробляються виключно через офіційні Telegram Stars (XTR).</i>',
   },
   en: {
     welcome: (name, botUsername) =>
@@ -548,6 +560,12 @@ const DICT = {
     unknown_user: 'User',
     period_btn_week: '7 days',
     period_btn_month: '30 days',
+    paysupport_text:
+      '💳 <b>Payment Support (Telegram Stars)</b>\n\n' +
+      'If your payment went through but Pro did not activate, or you need help with a refund/subscription:\n' +
+      '1. Check your status with /status.\n' +
+      '2. Contact support with your Telegram ID (<code>{userId}</code>) and payment date.\n\n' +
+      '<i>Note: all in-bot payments are processed exclusively via official Telegram Stars (XTR).</i>',
   },
 };
 

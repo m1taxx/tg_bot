@@ -10,7 +10,7 @@ export const BOT_CONFIG = {
 
   // Paste your HTTPS URL hosting miniapp/index.html (e.g. GitHub Pages, Cloudflare Pages,
   // or a temporary cloudflared/ngrok tunnel) to enable the "Open App" button inside the bot.
-  miniAppUrl: '',
+  miniAppUrl: 'https://134-209-188-103.sslip.io',
 
   // Paste your uploaded MP4/GIF file_id here (from Bot API) to show a video
   // together with the /start welcome message in a single message.

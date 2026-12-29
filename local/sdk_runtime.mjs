@@ -64,7 +64,6 @@ sqlite.exec(`
     is_saved_media INTEGER NOT NULL DEFAULT 0,
     local_media_path TEXT
   );
-  CREATE INDEX IF NOT EXISTS idx_messages_lookup ON messages (business_connection_id, chat_id, message_id);
   CREATE INDEX IF NOT EXISTS idx_messages_owner_stats ON messages (owner_user_id, is_deleted, timestamp);
   CREATE INDEX IF NOT EXISTS idx_messages_timestamp ON messages (timestamp);
 
@@ -142,6 +141,20 @@ for (const colDef of [
   } catch {
     // Column already exists
   }
+}
+
+// Safely deduplicate legacy message rows before enforcing uniqueness
+try {
+  sqlite.exec(`
+    DELETE FROM messages
+    WHERE id NOT IN (
+      SELECT MAX(id) FROM messages
+      GROUP BY business_connection_id, chat_id, message_id
+    )
+  `);
+  sqlite.exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_lookup ON messages (business_connection_id, chat_id, message_id)`);
+} catch {
+  sqlite.exec(`CREATE INDEX IF NOT EXISTS idx_messages_lookup ON messages (business_connection_id, chat_id, message_id)`);
 }
 
 // --- Minimal schema DSL matching sdk/db ---
@@ -228,11 +241,23 @@ function mapRow(tbl, row) {
 
 // --- Minimal query builder matching sdk db ---
 export const db = {
-  select() {
+  select(projection = null) {
     let tbl = null;
     let whereExpr = null;
     let orderExpr = null;
     let limitVal = null;
+    const compileSelect = (params) => {
+      if (!projection || typeof projection !== 'object') return '*';
+      const parts = [];
+      for (const [alias, expr] of Object.entries(projection)) {
+        if (expr && expr._col) {
+          parts.push(`${expr._col} AS ${alias}`);
+        } else {
+          parts.push(`${compileExpr(expr, params)} AS ${alias}`);
+        }
+      }
+      return parts.join(', ');
+    };
     const builder = {
       from(t) { tbl = t; return builder; },
       where(e) { whereExpr = e; return builder; },
@@ -240,23 +265,23 @@ export const db = {
       limit(n) { limitVal = Number.isFinite(Number(n)) ? Math.max(0, Math.floor(Number(n))) : null; return builder; },
       async get() {
         const params = [];
-        let q = `SELECT * FROM ${tbl._tableName}`;
+        let q = `SELECT ${compileSelect(params)} FROM ${tbl._tableName}`;
         const w = compileExpr(whereExpr, params);
         if (w) q += ` WHERE ${w}`;
         if (orderExpr) q += ` ORDER BY ${orderExpr.col._col} ${orderExpr._order}`;
         q += ' LIMIT 1';
         const row = sqlite.prepare(q).get(...params);
-        return mapRow(tbl, row);
+        return projection ? row : mapRow(tbl, row);
       },
       async all() {
         const params = [];
-        let q = `SELECT * FROM ${tbl._tableName}`;
+        let q = `SELECT ${compileSelect(params)} FROM ${tbl._tableName}`;
         const w = compileExpr(whereExpr, params);
         if (w) q += ` WHERE ${w}`;
         if (orderExpr) q += ` ORDER BY ${orderExpr.col._col} ${orderExpr._order}`;
         if (limitVal !== null) q += ` LIMIT ${limitVal}`;
         const rows = sqlite.prepare(q).all(...params);
-        return rows.map((r) => mapRow(tbl, r));
+        return projection ? rows : rows.map((r) => mapRow(tbl, r));
       },
     };
     return builder;
