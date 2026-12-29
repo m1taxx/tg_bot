@@ -1363,9 +1363,10 @@
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'X-Telegram-Init-Data': tg.initData
+            'X-Telegram-Init-Data': tg.initData,
+            'Authorization': `tma ${tg.initData}`
           },
-          body: JSON.stringify(payload || {})
+          body: JSON.stringify({ ...(payload || {}), initData: tg.initData })
         })
           .then(async (r) => {
             const data = await r.json().catch(() => null);

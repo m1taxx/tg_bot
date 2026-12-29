@@ -101,7 +101,9 @@ const server = http.createServer(async (req, res) => {
     const html = fs.readFileSync(HTML_PATH, 'utf8');
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-cache',
+      'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+      'Pragma': 'no-cache',
+      'Expires': '0',
     });
     res.end(html);
     return;
@@ -115,14 +117,24 @@ const server = http.createServer(async (req, res) => {
     const name = pathname.slice(5);
     if (!ENDPOINTS[name]) return sendJson(res, 404, { ok: false, error: 'Unknown endpoint' });
 
-    const { user: tgUser, error: authErr } = verifyInitData(req.headers['x-telegram-init-data']);
+    let payload = {};
+    try {
+      payload = await readJson(req);
+    } catch (err) {
+      return sendJson(res, 400, { ok: false, error: String(err?.message || 'Invalid JSON') });
+    }
+
+    const authHeader = String(req.headers['authorization'] || '');
+    const tmaToken = authHeader.toLowerCase().startsWith('tma ') ? authHeader.slice(4).trim() : '';
+    const rawInitData = req.headers['x-telegram-init-data'] || tmaToken || payload?.initData || '';
+
+    const { user: tgUser, error: authErr } = verifyInitData(rawInitData);
     if (!tgUser?.id) {
       console.error(`API ${name} auth failed:`, authErr);
       return sendJson(res, 401, { ok: false, error: authErr || 'Invalid Telegram initData' });
     }
 
     try {
-      const payload = await readJson(req);
       const mod = await ENDPOINTS[name]();
       const result = await mod.default(payload, { initData: { user: tgUser } });
       return sendJson(res, 200, result);
