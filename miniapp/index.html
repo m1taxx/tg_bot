@@ -1488,6 +1488,8 @@
             } else {
               mediaHtml = `<div style="margin:10px 0 12px"><a href="${esc(authUrl)}" target="_blank" rel="noopener" style="color:var(--tg-blue);text-decoration:none;font-weight:600">Открыть файл (${esc(MEDIA_LABEL[mt] || mt)})</a></div>`;
             }
+          } else if (!item.locked && item.mediaType && !item.mediaUrl) {
+            mediaHtml = `<div class="sheet-msg" style="color:var(--text-secondary);font-size:13px">📎 ${esc(MEDIA_LABEL[item.mediaType] || item.mediaType)} — отправлено в чат с ботом (не хранится на сервере).</div>`;
           }
           const bodyHtml = item.locked
             ? `<div class="sheet-msg">🔒 Содержимое скрыто. Активируй <b>Pro</b>, чтобы видеть текст, медиа и историю правок.</div>`

@@ -411,6 +411,9 @@ async function reuploadByFileId(mediaType, chatId, fileId, caption = null, parse
 }
 
 const MAX_MEDIA_BYTES = 15 * 1024 * 1024; // 15 MB safety cap per saved file
+// Keep only lightweight media on the VPS disk; heavy media (video, GIF, documents)
+// are forwarded directly to the user's private chat with the bot instead.
+const DISK_MEDIA_TYPES = new Set(['photo', 'voice', 'video_note', 'sticker']);
 
 function sanitizeSegment(val) {
   return String(val ?? '').replace(/[^a-zA-Z0-9_-]/g, '');
@@ -419,6 +422,7 @@ function sanitizeSegment(val) {
 async function saveMediaFile(ownerUserId, fileKey, fileId, mediaType) {
   const token = process.env.BOT_TOKEN;
   if (!token || !fileId || !mediaType) return null;
+  if (!DISK_MEDIA_TYPES.has(mediaType)) return null;
   const spec = MEDIA_METHOD_MAP[mediaType];
   if (!spec) return null;
 
