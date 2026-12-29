@@ -35,14 +35,16 @@ const ENDPOINTS = {
 };
 
 function verifyInitData(rawInitData) {
-  if (!rawInitData || typeof rawInitData !== 'string') return null;
+  if (!rawInitData || typeof rawInitData !== 'string') {
+    return { user: null, error: 'missing initData header' };
+  }
   const params = new URLSearchParams(rawInitData);
   const hash = params.get('hash');
-  if (!hash) return null;
+  if (!hash) return { user: null, error: 'missing hash in initData' };
   params.delete('hash');
 
   const pairs = [...params.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([k, v]) => `${k}=${v}`)
     .join('\n');
 
@@ -51,15 +53,21 @@ function verifyInitData(rawInitData) {
 
   const a = Buffer.from(computed, 'hex');
   const b = Buffer.from(hash, 'hex');
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return { user: null, error: 'HMAC signature mismatch (check BOT_TOKEN in .env)' };
+  }
 
   const authDate = Number(params.get('auth_date') || 0);
-  if (!authDate || Math.abs(Date.now() / 1000 - authDate) > 86400) return null;
+  if (!authDate || Math.abs(Date.now() / 1000 - authDate) > 86400) {
+    return { user: null, error: `expired auth_date (${authDate})` };
+  }
 
   try {
-    return JSON.parse(params.get('user') || 'null');
+    const user = JSON.parse(params.get('user') || 'null');
+    if (!user?.id) return { user: null, error: 'missing user.id' };
+    return { user, error: null };
   } catch {
-    return null;
+    return { user: null, error: 'invalid user JSON' };
   }
 }
 
@@ -107,8 +115,11 @@ const server = http.createServer(async (req, res) => {
     const name = pathname.slice(5);
     if (!ENDPOINTS[name]) return sendJson(res, 404, { ok: false, error: 'Unknown endpoint' });
 
-    const tgUser = verifyInitData(req.headers['x-telegram-init-data']);
-    if (!tgUser?.id) return sendJson(res, 401, { ok: false, error: 'Invalid Telegram initData' });
+    const { user: tgUser, error: authErr } = verifyInitData(req.headers['x-telegram-init-data']);
+    if (!tgUser?.id) {
+      console.error(`API ${name} auth failed:`, authErr);
+      return sendJson(res, 401, { ok: false, error: authErr || 'Invalid Telegram initData' });
+    }
 
     try {
       const payload = await readJson(req);
@@ -117,7 +128,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, result);
     } catch (err) {
       console.error(`API ${name} error:`, err?.message || err);
-      return sendJson(res, 500, { ok: false, error: 'Internal error' });
+      return sendJson(res, 500, { ok: false, error: String(err?.message || 'Internal error') });
     }
   }
 

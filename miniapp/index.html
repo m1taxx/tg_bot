@@ -1613,9 +1613,12 @@
 
       callEndpoint('getArchive', { filter: 'all', limit: 60 }, (err, res) => {
         if (err || !res) {
-          document.getElementById('demoBanner').style.display = 'flex';
-          allItems = DEMO_ITEMS;
+          const banner = document.getElementById('demoBanner');
+          banner.style.display = 'flex';
+          banner.textContent = `Ошибка загрузки архива: ${err?.message || 'нет ответа'}`;
+          allItems = [];
         } else {
+          document.getElementById('demoBanner').style.display = 'none';
           allItems = res.items || [];
         }
         renderArchive();
@@ -1623,7 +1626,7 @@
 
       callEndpoint('getStats', { days: 7 }, (err, res) => {
         if (err || !res) {
-          renderStats(DEMO_STATS);
+          renderStats({ total: 0, avgLifetimeSec: null, peakHourUtc: null, topSenders: [] });
           return;
         }
         const chip = document.getElementById('statusChip');
