@@ -18,6 +18,7 @@ export default async function (input, ctx) {
 
   const user = await getUserById(userId);
   const hasPro = isProActive(user);
+  const showSelf = user?.notifySelfDeleted === 1;
 
   const conditions = [eq(messages.ownerUserId, userId)];
   if (filter === 'deleted') {
@@ -29,7 +30,7 @@ export default async function (input, ctx) {
   }
 
   // Cap SQL rows to avoid loading huge archives into memory
-  const sqlLimit = query ? 300 : limit;
+  const sqlLimit = query || !showSelf ? 300 : limit;
 
   const [rows, vips] = await Promise.all([
     db
@@ -48,7 +49,11 @@ export default async function (input, ctx) {
 
   const vipSet = new Set(vips.map((v) => v.chatId));
 
-  let items = rows.map((r) => ({
+  const visibleRows = showSelf
+    ? rows
+    : rows.filter((r) => r.senderId === null || r.senderId === undefined || Number(r.senderId) !== Number(userId));
+
+  let items = visibleRows.map((r) => ({
     id: r.id,
     chatId: r.chatId,
     messageId: r.messageId,
@@ -62,6 +67,7 @@ export default async function (input, ctx) {
     isDeleted: Boolean(r.isDeleted),
     editedCount: r.editedCount || 0,
     isVip: vipSet.has(r.chatId),
+    isOwn: r.senderId !== null && r.senderId !== undefined && Number(r.senderId) === Number(userId),
     locked: !hasPro,
     lifetimeSec: r.deletedAt && r.deletedAt >= r.timestamp ? r.deletedAt - r.timestamp : null,
   }));

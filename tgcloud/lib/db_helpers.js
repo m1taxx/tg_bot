@@ -647,7 +647,7 @@ export async function deleteAllUserData(userId) {
 
 export async function getDeletionStats(ownerUserId, days = 7) {
   const since = Math.floor(Date.now() / 1000) - days * 86400;
-  const rows = await db
+  const rawRows = await db
     .select()
     .from(messages)
     .where(
@@ -659,7 +659,12 @@ export async function getDeletionStats(ownerUserId, days = 7) {
     )
     .all();
 
-  if (!rows || rows.length === 0) {
+  // Exclude owner's own deleted messages from deletion stats / top deleters
+  const rows = (rawRows || []).filter(
+    (r) => r.senderId === null || r.senderId === undefined || Number(r.senderId) !== Number(ownerUserId)
+  );
+
+  if (rows.length === 0) {
     return {
       total: 0,
       topSenders: [],

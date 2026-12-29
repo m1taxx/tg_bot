@@ -1199,7 +1199,7 @@
         <div class="row" data-toggle="selfDeleted">
           <div class="row-body">
             <div class="row-title">Свои удаления</div>
-            <div class="row-sub">Уведомлять, когда удаляешь сам</div>
+            <div class="row-sub">Показывать в боте и архиве</div>
           </div>
           <div class="switch"></div>
         </div>
@@ -1709,6 +1709,9 @@
           callEndpoint('toggleSetting', { key }, (err, res) => {
             if (!err && res?.ok && res.settings) {
               applySettingsUI(res.settings);
+              if (key === 'selfDeleted') {
+                loadData();
+              }
             } else {
               sw.classList.toggle('on');
             }
