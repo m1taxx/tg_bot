@@ -1350,6 +1350,36 @@
     let currentFilter = 'all';
     let allItems = [];
     let isServerlessAvailable = Boolean(tg && tg.Serverless && typeof tg.Serverless.call === 'function');
+    let isHttpApiAvailable = Boolean(tg && tg.initData && window.location && /^https?:/.test(window.location.protocol));
+    let isBackendAvailable = isServerlessAvailable || isHttpApiAvailable;
+
+    function callEndpoint(name, payload, cb) {
+      if (isServerlessAvailable) {
+        tg.Serverless.call(name, payload || {}, cb);
+        return;
+      }
+      if (isHttpApiAvailable) {
+        fetch(`/api/${encodeURIComponent(name)}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Telegram-Init-Data': tg.initData
+          },
+          body: JSON.stringify(payload || {})
+        })
+          .then(async (r) => {
+            const data = await r.json().catch(() => null);
+            if (!r.ok || !data) {
+              cb(new Error(data?.error || `HTTP ${r.status}`), null);
+              return;
+            }
+            cb(null, data);
+          })
+          .catch((err) => cb(err, null));
+        return;
+      }
+      cb(new Error('No backend available'), null);
+    }
 
     function esc(s) {
       return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1562,7 +1592,7 @@
     }
 
     function loadData() {
-      if (!isServerlessAvailable) {
+      if (!isBackendAvailable) {
         document.getElementById('demoBanner').style.display = 'flex';
         allItems = DEMO_ITEMS;
         renderArchive();
@@ -1581,7 +1611,7 @@
         return;
       }
 
-      tg.Serverless.call('getArchive', { filter: 'all', limit: 60 }, (err, res) => {
+      callEndpoint('getArchive', { filter: 'all', limit: 60 }, (err, res) => {
         if (err || !res) {
           document.getElementById('demoBanner').style.display = 'flex';
           allItems = DEMO_ITEMS;
@@ -1591,7 +1621,7 @@
         renderArchive();
       });
 
-      tg.Serverless.call('getStats', { days: 7 }, (err, res) => {
+      callEndpoint('getStats', { days: 7 }, (err, res) => {
         if (err || !res) {
           renderStats(DEMO_STATS);
           return;
@@ -1658,8 +1688,8 @@
         const key = row.dataset.toggle;
         if (!sw || !key) return;
         sw.classList.toggle('on');
-        if (isServerlessAvailable) {
-          tg.Serverless.call('toggleSetting', { key }, (err, res) => {
+        if (isBackendAvailable) {
+          callEndpoint('toggleSetting', { key }, (err, res) => {
             if (!err && res?.ok && res.settings) {
               applySettingsUI(res.settings);
             } else {
@@ -1674,7 +1704,7 @@
       const btn = document.getElementById('proBtn');
       const notify = (text) => (tg?.showAlert ? tg.showAlert(text) : alert(text));
 
-      if (!isServerlessAvailable || typeof tg?.openInvoice !== 'function') {
+      if (!isBackendAvailable || typeof tg?.openInvoice !== 'function') {
         notify('В превью оплата недоступна. Внутри Telegram откроется окно оплаты Stars (сейчас работает через /pro в боте).');
         return;
       }
@@ -1683,7 +1713,7 @@
       btn.disabled = true;
       btn.textContent = 'Открываю оплату…';
 
-      tg.Serverless.call('createProInvoice', { planId: selectedPlan }, (err, res) => {
+      callEndpoint('createProInvoice', { planId: selectedPlan }, (err, res) => {
         btn.disabled = false;
         btn.textContent = defaultLabel;
 
