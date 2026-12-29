@@ -968,17 +968,17 @@
       color: var(--text-secondary);
       font-size: 14px;
     }
-    /* Per-chat Events Timeline Overlay (Light Sky-Blue Telegram Theme) */
+    /* Per-chat Events Timeline Overlay (Harmonized Dark Telegram Theme) */
     .chat-view {
       position: fixed;
       inset: 0;
       z-index: 60;
       display: none;
       flex-direction: column;
-      background-color: #c5e3ff;
+      background-color: #0b1624;
       background-image:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='none' stroke='%23ffffff' stroke-opacity='0.48' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M28 46h20a8 8 0 0 0 0-16 11 11 0 0 0-21-2 7 7 0 0 0 1 18z'/%3E%3Cpath d='M162 34l3 7 7 3-7 3-3 7-3-7-7-3 7-3z'/%3E%3Cpath d='M145 128l18-12 18 12v14a3 3 0 0 1-3 3h-30a3 3 0 0 1-3-3z'/%3E%3Cpath d='M145 128l18 11 18-11'/%3E%3Cpath d='M42 162l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5z'/%3E%3Cpath d='M156 184h18a7 7 0 0 0 0-14 9.5 9.5 0 0 0-18-1.5 6 6 0 0 0 0 15.5z'/%3E%3Ccircle cx='88' cy='76' r='3'/%3E%3Cpath d='M88 66c3 0 5 3 5 5s-2 5-5 5-5-3-5-5 2-5 5-5z'/%3E%3Cpath d='M88 76c3 0 5 3 5 5s-2 5-5 5-5-3-5-5 2-5 5-5z'/%3E%3C/svg%3E"),
-        linear-gradient(180deg, #d7edff 0%, #b8ddff 52%, #cce7ff 100%);
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220' fill='none' stroke='%238cb8e8' stroke-opacity='0.09' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M28 46h20a8 8 0 0 0 0-16 11 11 0 0 0-21-2 7 7 0 0 0 1 18z'/%3E%3Cpath d='M162 34l3 7 7 3-7 3-3 7-3-7-7-3 7-3z'/%3E%3Cpath d='M145 128l18-12 18 12v14a3 3 0 0 1-3 3h-30a3 3 0 0 1-3-3z'/%3E%3Cpath d='M145 128l18 11 18-11'/%3E%3Cpath d='M42 162l2.5 5.5 5.5 2.5-5.5 2.5-2.5 5.5-2.5-5.5-5.5-2.5 5.5-2.5z'/%3E%3Cpath d='M156 184h18a7 7 0 0 0 0-14 9.5 9.5 0 0 0-18-1.5 6 6 0 0 0 0 15.5z'/%3E%3Ccircle cx='88' cy='76' r='3'/%3E%3Cpath d='M88 66c3 0 5 3 5 5s-2 5-5 5-5-3-5-5 2-5 5-5z'/%3E%3Cpath d='M88 76c3 0 5 3 5 5s-2 5-5 5-5-3-5-5 2-5 5-5z'/%3E%3C/svg%3E"),
+        linear-gradient(180deg, #0d1a2b 0%, #09131f 55%, #0c1928 100%);
       background-size: 220px 220px, cover;
     }
     .chat-view.open { display: flex; }
@@ -988,10 +988,10 @@
       align-items: center;
       gap: 10px;
       padding: 10px 12px;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(20px) saturate(160%);
-      -webkit-backdrop-filter: blur(20px) saturate(160%);
-      border-bottom: 1px solid rgba(28, 72, 118, 0.1);
+      background: rgba(13, 24, 38, 0.92);
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      border-bottom: 1px solid rgba(160, 200, 245, 0.12);
       flex-shrink: 0;
     }
 
@@ -1002,15 +1002,15 @@
       border-radius: 50%;
       border: none;
       background: transparent;
-      color: #1c8ef8;
+      color: #4aa8ff;
       display: grid;
       place-items: center;
       cursor: pointer;
       flex-shrink: 0;
     }
     .chat-back:active,
-    .chat-icon-btn:active { background: rgba(28, 142, 248, 0.1); transform: scale(0.94); }
-    .chat-icon-btn.active { background: rgba(28, 142, 248, 0.14); }
+    .chat-icon-btn:active { background: rgba(74, 168, 255, 0.14); transform: scale(0.94); }
+    .chat-icon-btn.active { background: rgba(74, 168, 255, 0.18); }
 
     .chat-header-info {
       min-width: 0;
@@ -1019,7 +1019,7 @@
     .chat-header-name {
       font-size: 16px;
       font-weight: 700;
-      color: #10243d;
+      color: #eef5fc;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1027,7 +1027,7 @@
     }
     .chat-header-sub {
       font-size: 12px;
-      color: #627890;
+      color: #8aa3bf;
       margin-top: 1px;
     }
 
@@ -1036,10 +1036,10 @@
       flex-direction: column;
       gap: 8px;
       padding: 8px 12px 10px;
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(13, 24, 38, 0.9);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
-      border-bottom: 1px solid rgba(28, 72, 118, 0.1);
+      border-bottom: 1px solid rgba(160, 200, 245, 0.12);
       flex-shrink: 0;
     }
     .chat-toolbar.open { display: flex; }
@@ -1047,33 +1047,34 @@
       width: 100%;
       height: 36px;
       border-radius: 12px;
-      border: 1px solid rgba(28, 72, 118, 0.12);
-      background: #eef5fc;
-      color: #10243d;
+      border: 1px solid rgba(160, 200, 245, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #eef5fc;
       font-size: 14px;
       padding: 0 12px;
       outline: none;
       font-family: inherit;
     }
-    .chat-search-input::placeholder { color: #748aa1; }
+    .chat-search-input::placeholder { color: #7e97b2; }
     .chat-filter-chips {
       display: flex;
       gap: 6px;
       overflow-x: auto;
     }
     .chat-chip {
-      border: none;
+      border: 1px solid rgba(160, 200, 245, 0.14);
       border-radius: 999px;
       padding: 5px 12px;
       font-size: 12px;
       font-weight: 600;
-      background: #e6f0fa;
-      color: #3d5670;
+      background: rgba(255, 255, 255, 0.06);
+      color: #b5cae0;
       cursor: pointer;
       white-space: nowrap;
     }
     .chat-chip.active {
-      background: #1c8ef8;
+      background: #2b8cf0;
+      border-color: #2b8cf0;
       color: #ffffff;
     }
 
@@ -1094,8 +1095,9 @@
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
-      color: #1f74c6;
-      background: rgba(154, 206, 255, 0.62);
+      color: #b8d3ef;
+      background: rgba(28, 52, 79, 0.72);
+      border: 1px solid rgba(160, 200, 245, 0.12);
       backdrop-filter: blur(8px);
     }
 
@@ -1105,12 +1107,12 @@
       min-width: 120px;
       padding: 9px 13px 7px;
       border-radius: 18px 18px 18px 6px;
-      background: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.85);
-      color: #10243d;
+      background: #162638;
+      border: 1px solid rgba(160, 200, 245, 0.1);
+      color: #eef5fc;
       align-self: flex-start;
       word-break: break-word;
-      box-shadow: 0 3px 12px rgba(24, 72, 122, 0.11);
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.28);
     }
     .chat-bubble::after {
       content: '';
@@ -1119,23 +1121,23 @@
       left: -5px;
       width: 10px;
       height: 12px;
-      background: #ffffff;
+      background: #162638;
       clip-path: polygon(100% 0, 100% 100%, 0 100%);
     }
     .chat-bubble.own {
       align-self: flex-end;
-      background: #eef6ff;
-      border-color: rgba(255, 255, 255, 0.9);
+      background: #1f446b;
+      border-color: rgba(88, 166, 255, 0.22);
       border-radius: 18px 18px 6px 18px;
     }
     .chat-bubble.own::after {
       left: auto;
       right: -5px;
-      background: #eef6ff;
+      background: #1f446b;
       clip-path: polygon(0 0, 0 100%, 100% 100%);
     }
     .chat-bubble.highlight {
-      box-shadow: 0 0 0 2.5px #1c8ef8, 0 6px 20px rgba(28, 142, 248, 0.28);
+      box-shadow: 0 0 0 2px #4aa8ff, 0 6px 20px rgba(47, 150, 255, 0.35);
     }
 
     .chat-tag-row {
@@ -1155,37 +1157,37 @@
       background: transparent;
       letter-spacing: -0.01em;
     }
-    .chat-tag.del { color: #e53935; }
-    .chat-tag.edit { color: #1686f5; }
-    .chat-tag.saved { color: #1686f5; }
+    .chat-tag.del { color: #ff7070; }
+    .chat-tag.edit { color: #56b0ff; }
+    .chat-tag.saved { color: #56b0ff; }
 
     .chat-prev {
       font-size: 13px;
       line-height: 1.32;
-      color: #1c3148;
+      color: #c7d9ec;
       padding: 6px 10px;
       margin: 2px 0 6px;
       border-radius: 8px;
-      background: #e1f0ff;
-      border-left: 3px solid #1686f5;
+      background: rgba(74, 168, 255, 0.14);
+      border-left: 3px solid #4aa8ff;
     }
     .chat-prev-label {
       display: block;
       font-size: 11.5px;
       font-weight: 700;
-      color: #1686f5;
+      color: #6ab9ff;
       margin-bottom: 1px;
     }
     .chat-text {
       font-size: 14.5px;
       line-height: 1.38;
-      color: #10243d;
+      color: #eef5fc;
       white-space: pre-wrap;
     }
     .chat-meta {
       margin-top: 3px;
       font-size: 11px;
-      color: #6f859b;
+      color: #829cb8;
       text-align: right;
       font-variant-numeric: tabular-nums;
     }
@@ -1195,12 +1197,12 @@
       gap: 7px;
       font-size: 13.5px;
       font-weight: 500;
-      color: #1b3047;
+      color: #d8e7f6;
       padding: 3px 0;
     }
     .chat-media-sub {
       font-size: 11.5px;
-      color: #6c8299;
+      color: #859fb9;
       margin-top: 2px;
     }
     .chat-load-more {
@@ -1208,9 +1210,9 @@
       margin: 2px 0 6px;
       padding: 6px 14px;
       border-radius: 999px;
-      border: 1px solid rgba(28, 142, 248, 0.2);
-      background: rgba(255, 255, 255, 0.85);
-      color: #1686f5;
+      border: 1px solid rgba(160, 200, 245, 0.2);
+      background: rgba(22, 38, 56, 0.85);
+      color: #56b0ff;
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
@@ -1218,11 +1220,12 @@
     .chat-empty {
       margin: auto;
       text-align: center;
-      color: #36597c;
+      color: #8aa3bf;
       font-size: 14px;
       padding: 18px 22px;
       border-radius: 16px;
-      background: rgba(255, 255, 255, 0.72);
+      background: rgba(22, 38, 56, 0.72);
+      border: 1px solid rgba(160, 200, 245, 0.1);
     }
 
     .chat-footer {
@@ -1231,7 +1234,7 @@
       right: 0;
       bottom: 0;
       padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
-      background: linear-gradient(180deg, rgba(204, 231, 255, 0) 0%, rgba(197, 227, 255, 0.82) 45%, rgba(197, 227, 255, 0.96) 100%);
+      background: linear-gradient(180deg, rgba(11, 22, 36, 0) 0%, rgba(11, 22, 36, 0.82) 45%, rgba(11, 22, 36, 0.96) 100%);
       pointer-events: none;
     }
     .chat-settings-btn {
@@ -1239,23 +1242,25 @@
       width: 100%;
       height: 46px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.9);
-      background: rgba(255, 255, 255, 0.94);
-      box-shadow: 0 6px 20px rgba(24, 72, 122, 0.14);
+      border: 1px solid rgba(160, 200, 245, 0.16);
+      background: rgba(20, 35, 53, 0.92);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32);
       display: flex;
       align-items: center;
       gap: 10px;
       padding: 0 16px;
-      color: #10243d;
+      color: #eef5fc;
       font-size: 15px;
       font-weight: 600;
       cursor: pointer;
       font-family: inherit;
     }
     .chat-settings-btn:active { transform: scale(0.985); }
-    .chat-settings-btn .ico-left { color: #1686f5; display: grid; place-items: center; }
+    .chat-settings-btn .ico-left { color: #56b0ff; display: grid; place-items: center; }
     .chat-settings-btn .label { flex: 1; text-align: left; }
-    .chat-settings-btn .ico-right { color: #1686f5; display: grid; place-items: center; }
+    .chat-settings-btn .ico-right { color: #56b0ff; display: grid; place-items: center; }
   </style>
 </head>
 <body>
@@ -1582,7 +1587,7 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
       </button>
       <button class="chat-icon-btn" id="chatFilterToggle" aria-label="Фильтры">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="8" x2="20" y2="8"></line><circle cx="9" cy="8" r="2.2" fill="#fff"></circle><line x1="4" y1="16" x2="20" y2="16"></line><circle cx="15" cy="16" r="2.2" fill="#fff"></circle></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="8" x2="20" y2="8"></line><circle cx="9" cy="8" r="2.2" fill="#0d1826"></circle><line x1="4" y1="16" x2="20" y2="16"></line><circle cx="15" cy="16" r="2.2" fill="#0d1826"></circle></svg>
       </button>
     </div>
     <div class="chat-toolbar" id="chatToolbar">
@@ -1598,7 +1603,7 @@
     <div class="chat-footer">
       <button class="chat-settings-btn" id="chatArchiveSettings">
         <span class="ico-left">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="8" x2="20" y2="8"></line><circle cx="9" cy="8" r="2.2" fill="#fff"></circle><line x1="4" y1="16" x2="20" y2="16"></line><circle cx="15" cy="16" r="2.2" fill="#fff"></circle></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="8" x2="20" y2="8"></line><circle cx="9" cy="8" r="2.2" fill="#0d1826"></circle><line x1="4" y1="16" x2="20" y2="16"></line><circle cx="15" cy="16" r="2.2" fill="#0d1826"></circle></svg>
         </span>
         <span class="label">Настройки архива</span>
         <span class="ico-right">
@@ -2167,7 +2172,7 @@
     const CHAT_ICO_TRASH = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>`;
     const CHAT_ICO_EDIT = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>`;
     const CHAT_ICO_BOOKMARK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h12a1 1 0 0 1 1 1v19l-7-4-7 4V3a1 1 0 0 1 1-1z"/></svg>`;
-    const CHAT_ICO_VIDEO = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#425870" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="15" height="12" rx="2.5"></rect><polygon points="22 8 17 11.5 17 12.5 22 16 22 8" fill="#425870"></polygon></svg>`;
+    const CHAT_ICO_VIDEO = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8eb4dc" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="15" height="12" rx="2.5"></rect><polygon points="22 8 17 11.5 17 12.5 22 16 22 8" fill="#8eb4dc"></polygon></svg>`;
 
     function fmtEventsCount(n) {
       const mod10 = n % 10;
@@ -2368,8 +2373,8 @@
       const view = document.getElementById('chatView');
       view.classList.add('open');
       view.setAttribute('aria-hidden', 'false');
-      tg?.setHeaderColor?.('#ffffff');
-      tg?.setBackgroundColor?.('#d7edff');
+      tg?.setHeaderColor?.('#0d1826');
+      tg?.setBackgroundColor?.('#09131f');
       if (tg?.HapticFeedback?.impactOccurred) tg.HapticFeedback.impactOccurred('light');
       loadChatPage(true);
     }
