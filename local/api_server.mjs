@@ -7,13 +7,13 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-// Auto-load optional root .env (BOT_TOKEN=...)
-if (!process.env.BOT_TOKEN) {
-  const envPath = path.join(ROOT, '.env');
-  if (fs.existsSync(envPath)) {
-    for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
-      const m = line.match(/^\s*BOT_TOKEN\s*=\s*(.+?)\s*$/);
-      if (m) process.env.BOT_TOKEN = m[1].replace(/^['"]|['"]$/g, '');
+// Auto-load optional root .env (BOT_TOKEN, LOCAL_DB_PATH, PORT, etc.)
+const envPath = path.join(ROOT, '.env');
+if (fs.existsSync(envPath)) {
+  for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m && !process.env[m[1]]) {
+      process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
     }
   }
 }
@@ -135,8 +135,9 @@ const server = http.createServer(async (req, res) => {
     }
 
     try {
+      const { initData: _ignore, ...endpointPayload } = payload || {};
       const mod = await ENDPOINTS[name]();
-      const result = await mod.default(payload, { initData: { user: tgUser } });
+      const result = await mod.default(endpointPayload, { initData: { user: tgUser } });
       return sendJson(res, 200, result);
     } catch (err) {
       console.error(`API ${name} error:`, err?.message || err);
@@ -149,5 +150,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`Mini App API listening on port ${PORT}`);
+  console.log(`Mini App API listening on port ${PORT} (db=${process.env.LOCAL_DB_PATH || 'local/bot.sqlite'})`);
 });

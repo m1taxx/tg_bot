@@ -11,6 +11,7 @@ const dbPath = process.env.LOCAL_DB_PATH || join(__dirname, 'bot.sqlite');
 mkdirSync(dirname(dbPath), { recursive: true });
 
 export const sqlite = new DatabaseSync(dbPath);
+sqlite.exec('PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;');
 
 // Bootstrap tables matching tgcloud/schema.js
 sqlite.exec(`

@@ -1017,7 +1017,7 @@
             <circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line>
           </svg>
         </div>
-        <div>Режим предпросмотра: показаны примеры записей. Внутри Telegram подтянутся реальные сообщения.</div>
+        <div id="demoBannerText">Режим предпросмотра: показаны примеры записей. Внутри Telegram подтянутся реальные сообщения.</div>
       </div>
 
       <!-- 4-tile Liquid Glass filter bar -->
@@ -1349,8 +1349,15 @@
 
     let currentFilter = 'all';
     let allItems = [];
-    let isServerlessAvailable = Boolean(tg && tg.Serverless && typeof tg.Serverless.call === 'function');
-    let isHttpApiAvailable = Boolean(tg && tg.initData && window.location && /^https?:/.test(window.location.protocol));
+    const isTgCloudHost = Boolean(
+      window.location && /(?:^|\.)tgcloud\.(?:ai|org)$/i.test(window.location.hostname)
+    );
+    let isServerlessAvailable = Boolean(
+      isTgCloudHost && tg && tg.Serverless && typeof tg.Serverless.call === 'function'
+    );
+    let isHttpApiAvailable = Boolean(
+      tg && tg.initData && window.location && /^https?:/.test(window.location.protocol)
+    );
     let isBackendAvailable = isServerlessAvailable || isHttpApiAvailable;
 
     function callEndpoint(name, payload, cb) {
@@ -1593,8 +1600,12 @@
     }
 
     function loadData() {
+      const banner = document.getElementById('demoBanner');
+      const bannerText = document.getElementById('demoBannerText');
+
       if (!isBackendAvailable) {
-        document.getElementById('demoBanner').style.display = 'flex';
+        bannerText.textContent = 'Режим предпросмотра: показаны примеры записей. Внутри Telegram подтянутся реальные сообщения.';
+        banner.style.display = 'flex';
         allItems = DEMO_ITEMS;
         renderArchive();
         renderStats(DEMO_STATS);
@@ -1614,25 +1625,27 @@
 
       callEndpoint('getArchive', { filter: 'all', limit: 60 }, (err, res) => {
         if (err || !res) {
-          const banner = document.getElementById('demoBanner');
+          bannerText.textContent = `Ошибка загрузки архива: ${err?.message || 'нет ответа'}`;
           banner.style.display = 'flex';
-          banner.textContent = `Ошибка загрузки архива: ${err?.message || 'нет ответа'}`;
           allItems = [];
         } else {
-          document.getElementById('demoBanner').style.display = 'none';
+          banner.style.display = 'none';
           allItems = res.items || [];
         }
         renderArchive();
       });
 
       callEndpoint('getStats', { days: 7 }, (err, res) => {
+        const chip = document.getElementById('statusChip');
+        const statusText = document.getElementById('statusText');
         if (err || !res) {
+          chip.classList.add('off');
+          statusText.textContent = 'Нет связи';
           renderStats({ total: 0, avgLifetimeSec: null, peakHourUtc: null, topSenders: [] });
           return;
         }
-        const chip = document.getElementById('statusChip');
         chip.classList.toggle('off', !res.isConnected);
-        document.getElementById('statusText').textContent = res.isConnected ? 'Подключён' : 'Отключён';
+        statusText.textContent = res.isConnected ? 'Подключён' : 'Отключён';
         if (res.settings) {
           applySettingsUI(res.settings);
         }
