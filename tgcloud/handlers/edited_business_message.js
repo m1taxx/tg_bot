@@ -148,6 +148,7 @@ export default async function (message) {
 
     const lines = [
       strings.edited_header(escapeHtml(senderName), message.chat.id, vip),
+      '',
       safeOld ? escapeHtml(safeOld) : `<i>${escapeHtml(strings.no_text)}</i>`,
       safeNew ? `<blockquote>${escapeHtml(safeNew)}</blockquote>` : `<i>${escapeHtml(strings.no_text)}</i>`,
     ];
