@@ -465,6 +465,8 @@
     }
 
     .row-avatar {
+      position: relative;
+      overflow: hidden;
       width: 44px;
       height: 44px;
       border-radius: 50%;
@@ -474,6 +476,15 @@
       font-weight: 700;
       color: #fff;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 12px rgba(0, 0, 0, 0.24);
+    }
+
+    .row-avatar img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
     }
 
     .row-avatar.media-ico {
@@ -1447,10 +1458,15 @@
           ? `<span class="vip-crown" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M2 18h20l-2-10-5 4-3-6-3 6-5-4-2 10z"/></svg></span>`
           : '';
 
+        const avatarUid = item.senderId || (item.chatId > 0 ? item.chatId : null);
+        const avatarImgHtml = (avatarUid && tg && tg.initData)
+          ? `<img src="/api/avatar/${encodeURIComponent(avatarUid)}?initData=${encodeURIComponent(tg.initData)}" alt="" loading="lazy" onerror="this.remove()" />`
+          : '';
+
         return `
           <div class="row" data-id="${item.id}">
             <div class="avatar-wrap">
-              <div class="row-avatar" style="background:${grad}">${esc((item.senderName || '?').slice(0, 1).toUpperCase())}</div>
+              <div class="row-avatar" style="background:${grad}">${esc((item.senderName || '?').slice(0, 1).toUpperCase())}${avatarImgHtml}</div>
               ${crownHtml}
             </div>
             <div class="row-body">

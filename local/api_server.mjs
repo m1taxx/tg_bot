@@ -235,6 +235,155 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (req.method === 'GET' && pathname.startsWith('/api/avatar/')) {
+    const targetUserId = Number(pathname.slice('/api/avatar/'.length));
+    if (!Number.isInteger(targetUserId) || targetUserId <= 0) {
+      return sendJson(res, 400, { ok: false, error: 'Invalid user ID' });
+    }
+
+    const authHeader = String(req.headers['authorization'] || '');
+    const tmaToken = authHeader.toLowerCase().startsWith('tma ') ? authHeader.slice(4).trim() : '';
+    const rawInitData =
+      req.headers['x-telegram-init-data'] ||
+      tmaToken ||
+      urlObj.searchParams.get('initData') ||
+      '';
+
+    const { user: tgUser, error: authErr } = verifyInitData(rawInitData);
+    if (!tgUser?.id) {
+      return sendJson(res, 401, { ok: false, error: authErr || 'Invalid Telegram initData' });
+    }
+
+    try {
+      const [{ api, db, mediaRoot }, { and, eq, sql }, { messages, contactProfiles }] =
+        await Promise.all([
+          import('sdk'),
+          import('sdk/db'),
+          import('../tgcloud/schema.js'),
+        ]);
+
+      // Authorize: own avatar or a contact present in this owner's isolated archive/profiles
+      if (Number(targetUserId) !== Number(tgUser.id)) {
+        const [msgHit, profileHit] = await Promise.all([
+          db
+            .select({ id: messages.id })
+            .from(messages)
+            .where(
+              and(
+                eq(messages.ownerUserId, tgUser.id),
+                sql`(${messages.senderId} = ${targetUserId} OR ${messages.chatId} = ${targetUserId})`
+              )
+            )
+            .limit(1)
+            .get(),
+          db
+            .select({ id: contactProfiles.id })
+            .from(contactProfiles)
+            .where(
+              and(
+                eq(contactProfiles.ownerUserId, tgUser.id),
+                eq(contactProfiles.contactUserId, targetUserId)
+              )
+            )
+            .limit(1)
+            .get(),
+        ]);
+        if (!msgHit && !profileHit) {
+          return sendJson(res, 403, { ok: false, error: 'Forbidden' });
+        }
+      }
+
+      const avatarDir = path.join(mediaRoot, 'avatars');
+      const avatarPath = path.resolve(avatarDir, `${targetUserId}.jpg`);
+      const safeAvatarDir = path.resolve(avatarDir) + path.sep;
+      if (!avatarPath.startsWith(safeAvatarDir)) {
+        return sendJson(res, 400, { ok: false, error: 'Invalid path' });
+      }
+
+      const AVATAR_TTL_MS = 7 * 86400 * 1000;
+      if (fs.existsSync(avatarPath)) {
+        const st = fs.statSync(avatarPath);
+        if (st.size > 0 && Date.now() - st.mtimeMs < AVATAR_TTL_MS) {
+          res.writeHead(200, {
+            'Content-Type': 'image/jpeg',
+            'Content-Length': st.size,
+            'Cache-Control': 'private, max-age=86400',
+            'X-Content-Type-Options': 'nosniff',
+          });
+          fs.createReadStream(avatarPath).pipe(res);
+          return;
+        }
+      }
+
+      globalThis.__avatarMissCache = globalThis.__avatarMissCache || new Map();
+      const missTs = globalThis.__avatarMissCache.get(targetUserId);
+      if (missTs && Date.now() - missTs < 6 * 3600 * 1000) {
+        res.writeHead(404, { 'Cache-Control': 'private, max-age=3600' });
+        res.end();
+        return;
+      }
+
+      const token = process.env.BOT_TOKEN;
+      if (!token) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+
+      const photos = await api.getUserProfilePhotos({ user_id: targetUserId, limit: 1 }).catch(() => null);
+      const sizes = photos?.photos?.[0];
+      if (!Array.isArray(sizes) || sizes.length === 0) {
+        globalThis.__avatarMissCache.set(targetUserId, Date.now());
+        res.writeHead(404, { 'Cache-Control': 'private, max-age=3600' });
+        res.end();
+        return;
+      }
+
+      const chosen = sizes.find((s) => (s.width || 0) >= 160) || sizes[0];
+      const fileInfo = await api.getFile({ file_id: chosen.file_id }).catch(() => null);
+      if (!fileInfo?.file_path) {
+        globalThis.__avatarMissCache.set(targetUserId, Date.now());
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+
+      const dlRes = await fetch(`https://api.telegram.org/file/bot${token}/${fileInfo.file_path}`);
+      if (!dlRes.ok) {
+        globalThis.__avatarMissCache.set(targetUserId, Date.now());
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+
+      const buf = Buffer.from(await dlRes.arrayBuffer());
+      if (buf.length === 0 || buf.length > 512 * 1024) {
+        globalThis.__avatarMissCache.set(targetUserId, Date.now());
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+
+      fs.mkdirSync(avatarDir, { recursive: true });
+      fs.writeFileSync(avatarPath, buf);
+      globalThis.__avatarMissCache.delete(targetUserId);
+
+      res.writeHead(200, {
+        'Content-Type': 'image/jpeg',
+        'Content-Length': buf.length,
+        'Cache-Control': 'private, max-age=86400',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      res.end(buf);
+      return;
+    } catch (err) {
+      console.error('API avatar error:', err?.message || err);
+      res.writeHead(404);
+      res.end();
+      return;
+    }
+  }
+
   if (req.method === 'POST' && pathname.startsWith('/api/')) {
     const name = pathname.slice(5);
     if (!ENDPOINTS[name]) return sendJson(res, 404, { ok: false, error: 'Unknown endpoint' });
