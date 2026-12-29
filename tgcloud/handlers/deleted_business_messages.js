@@ -283,7 +283,7 @@ export default async function (deletedEvent) {
       }
 
       if (saved.text) {
-        parts.push(`<code>${escapeHtml(truncate(saved.text, 3000))}</code>`);
+        parts.push(`<blockquote>${escapeHtml(truncate(saved.text, 3000))}</blockquote>`);
       } else if (!saved.mediaType) {
         parts.push(`<i>${escapeHtml(strings.no_text)}</i>`);
       }
