@@ -400,6 +400,57 @@ export async function getAdminUserSummary(userId) {
   };
 }
 
+export async function getAdminReferrerStats(referrerId) {
+  const id = Number(referrerId);
+  const referredRows = await db
+    .select()
+    .from(users)
+    .where(eq(users.referredBy, id))
+    .all();
+
+  if (!referredRows.length) {
+    return {
+      totalStarts: 0,
+      connectedUsers: 0,
+      rewardedReferrals: 0,
+      activeProUsers: 0,
+      paymentCount: 0,
+      uniqueBuyers: 0,
+      totalStars: 0,
+      plan1mCount: 0,
+      plan6mCount: 0,
+    };
+  }
+
+  const referredIds = new Set(referredRows.map((u) => Number(u.userId)));
+  const allPayments = await db.select().from(payments).all();
+  const matchedPayments = allPayments.filter((p) => referredIds.has(Number(p.userId)));
+
+  const buyerIds = new Set();
+  let totalStars = 0;
+  let plan1mCount = 0;
+  let plan6mCount = 0;
+
+  for (const p of matchedPayments) {
+    buyerIds.add(Number(p.userId));
+    totalStars += Number(p.starsAmount) || 0;
+    if (p.planId === 'pro_1m') plan1mCount += 1;
+    if (p.planId === 'pro_6m') plan6mCount += 1;
+  }
+
+  return {
+    totalStarts: referredRows.length,
+    connectedUsers: referredRows.filter((u) => u.businessConnectionId && u.isEnabled === 1).length,
+    rewardedReferrals: referredRows.filter((u) => Number(u.referralRewarded) === 1).length,
+    activeProUsers: referredRows.filter((u) => isProActive(u)).length,
+    paymentCount: matchedPayments.length,
+    uniqueBuyers: buyerIds.size,
+    totalStars,
+    plan1mCount,
+    plan6mCount,
+  };
+}
+
 export async function markExpiryReminded(userId, untilTs) {
   const now = Math.floor(Date.now() / 1000);
   await db

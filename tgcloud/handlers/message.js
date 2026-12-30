@@ -11,6 +11,7 @@ import {
   recordPayment,
   getAdminStats,
   getAdminUserSummary,
+  getAdminReferrerStats,
   formatDateShort,
 } from '../lib/db_helpers.js';
 import {
@@ -18,6 +19,7 @@ import {
   buildAdminKeyboard,
   buildAdminStatsText,
   buildAdminUserCard,
+  buildAdminReferrerCard,
 } from '../lib/admin.js';
 import { detectLang, t } from '../lib/i18n.js';
 import { escapeHtml } from '../lib/format.js';
@@ -362,6 +364,29 @@ export default async function (message) {
         chat_id: message.chat.id,
         text: buildAdminUserCard(target, summary),
         parse_mode: 'HTML',
+      });
+      return;
+    }
+
+    if (sub === 'ref') {
+      const referrerId = Number(args[1]);
+      if (!Number.isInteger(referrerId) || referrerId <= 0) {
+        await api.sendMessage({
+          chat_id: message.chat.id,
+          text: 'Использование: <code>/admin ref &lt;id&gt;</code>',
+          parse_mode: 'HTML',
+        });
+        return;
+      }
+      const [referrerUser, refStats] = await Promise.all([
+        getUserById(referrerId),
+        getAdminReferrerStats(referrerId),
+      ]);
+      await api.sendMessage({
+        chat_id: message.chat.id,
+        text: buildAdminReferrerCard(referrerId, referrerUser, refStats),
+        parse_mode: 'HTML',
+        disable_web_page_preview: true,
       });
       return;
     }

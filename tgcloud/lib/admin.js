@@ -60,6 +60,7 @@ export function buildAdminStatsText(stats, period = 'all') {
     `• Сообщений в базе: <b>${stats.totalMessages}</b> (удалений: <b>${stats.deletedMessages}</b>)\n\n` +
     `<i>Команды:</i>\n` +
     `<code>/admin user &lt;id&gt;</code> — карточка\n` +
+    `<code>/admin ref &lt;id&gt;</code> — отчёт по партнёру\n` +
     `<code>/admin grant &lt;id&gt; &lt;days&gt;</code> — выдать Pro\n` +
     `<code>/admin revoke &lt;id&gt;</code> — снять Pro`
   );
@@ -102,5 +103,36 @@ export function buildDailyDigestText(stats) {
     `• Выручка за 24 ч: <b>${stats.totalStars} ⭐</b> (≈ <b>${fmtUsd(stats.totalStars, 0.013)}</b> вывод / <b>${fmtUsd(stats.totalStars, 0.02)}</b> Ads)\n` +
     `• Активный Pro сейчас: <b>${stats.activeProUsers}</b>\n` +
     `• Удалений в базе: <b>${stats.deletedMessages}</b>`
+  );
+}
+
+export function buildAdminReferrerCard(referrerId, referrerUser, stats) {
+  const refLink = `https://t.me/${BOT_CONFIG.username}?start=ref_${referrerId}`;
+  const netUsd = stats.totalStars * 0.013;
+  const revshareUsd = netUsd * 0.15;
+  const startsUah = stats.totalStarts * 3;
+  const statusLine = referrerUser
+    ? referrerUser.businessConnectionId && referrerUser.isEnabled
+      ? '✅ есть в базе (подключён)'
+      : '⚪ есть в базе (не подключён)'
+    : '⚠️ не запускал бота';
+
+  return (
+    `🤝 <b>Партнёр <code>${referrerId}</code></b>\n` +
+    `• Ссылка: <code>${refLink}</code>\n` +
+    `• Статус: ${statusLine}\n\n` +
+    `<b>Воронка по ссылке</b>\n` +
+    `• Уникальных /start: <b>${stats.totalStarts}</b>\n` +
+    `• Подключили бота: <b>${stats.connectedUsers}</b> (${pct(stats.connectedUsers, stats.totalStarts)})\n` +
+    `• Зачтено рефералов (+5 дн.): <b>${stats.rewardedReferrals}</b>\n` +
+    `• Активный Pro сейчас: <b>${stats.activeProUsers}</b>\n\n` +
+    `<b>Оплаты (Telegram Stars)</b>\n` +
+    `• Покупок: <b>${stats.paymentCount}</b> (уник. покупателей: <b>${stats.uniqueBuyers}</b>)\n` +
+    `• Выручка: <b>${stats.totalStars} ⭐</b>\n` +
+    `  └ 1 мес (129 ⭐): <b>${stats.plan1mCount}</b> · 6 мес (449 ⭐): <b>${stats.plan6mCount}</b>\n` +
+    `• Чистыми (Fragment, ~$0.013/⭐): <b>$${netUsd.toFixed(2)}</b>\n\n` +
+    `<b>Расчёт выплаты (ориентир)</b>\n` +
+    `• За /start (× 3 грн): <b>${startsUah} грн</b>\n` +
+    `• 15% с чистой выручки: <b>$${revshareUsd.toFixed(2)}</b>`
   );
 }
