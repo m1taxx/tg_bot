@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Попался! — Аналитика</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #080f18;
+      --bg-card: #101c2b;
+      --bg-card-2: #162638;
+      --border: rgba(255, 255, 255, 0.07);
+      --text: #eef4fb;
+      --muted: #8ea4bc;
+      --accent: #3aa0ff;
+      --accent-soft: rgba(58, 160, 255, 0.16);
+      --green: #38d39f;
+      --amber: #f5b942;
+      --red: #ff6b6b;
+      --purple: #9b87f5;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px 14px 36px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .icon-btn {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .icon-btn:active { opacity: 0.75; }
+
+    .periods {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 12px;
+    }
+    .period-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 6px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .period-btn.active {
+      background: var(--accent);
+      color: #061322;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 720px) {
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-bottom: 12px;
+    }
+    .kpi-grid .card { margin-bottom: 0; }
+
+    .kpi-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+    .kpi-val {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.35;
+    }
+    .accent { color: var(--accent); }
+    .green { color: var(--green); }
+    .amber { color: var(--amber); }
+    .red { color: var(--red); }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .section-note {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .funnel-row {
+      margin-bottom: 9px;
+    }
+    .funnel-row:last-child { margin-bottom: 0; }
+    .funnel-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 4px;
+    }
+    .funnel-track {
+      height: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .funnel-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.25s ease;
+    }
+
+    .chart-box {
+      width: 100%;
+      overflow-x: auto;
+    }
+    .legend {
+      display: flex;
+      gap: 14px;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      min-width: 520px;
+    }
+    th {
+      text-align: left;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 11px;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 9px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .pay-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 13px;
+    }
+    .pay-row:last-child { border-bottom: none; }
+    .pay-meta { font-size: 11.5px; color: var(--muted); }
+
+    .state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .state h2 {
+      color: var(--text);
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="stateBox" class="state">
+      <h2>Загрузка аналитики…</h2>
+      <div>Проверяем доступ через Telegram.</div>
+    </div>
+
+    <div id="app" class="hidden">
+      <div class="topbar">
+        <div>
+          <div class="title">Попался! · Аналитика</div>
+          <div id="updatedAt" class="subtitle">—</div>
+        </div>
+        <button id="refreshBtn" class="icon-btn" type="button">↻ Обновить</button>
+      </div>
+
+      <div class="periods" role="tablist">
+        <button class="period-btn" data-period="24h" type="button">24 ч</button>
+        <button class="period-btn" data-period="7d" type="button">7 д</button>
+        <button class="period-btn active" data-period="30d" type="button">30 д</button>
+        <button class="period-btn" data-period="all" type="button">Всё</button>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label">Всего /start</div>
+          <div id="kpiUsers" class="kpi-val">0</div>
+          <div id="kpiUsersSub" class="kpi-sub">—</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Подключения</div>
+          <div id="kpiConn" class="kpi-val green">0</div>
+          <div id="kpiConnSub" class="kpi-sub">—</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Trial → Paid</div>
+          <div id="kpiConv" class="kpi-val accent">0%</div>
+          <div id="kpiConvSub" class="kpi-sub">—</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Выручка Stars</div>
+          <div id="kpiStars" class="kpi-val amber">0 ⭐</div>
+          <div id="kpiStarsSub" class="kpi-sub">—</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <div class="section-title">Воронка активации</div>
+          <div id="funnelMeta" class="section-note">—</div>
+        </div>
+        <div id="funnelList"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <div class="section-title">Динамика по дням</div>
+          <div id="chartMeta" class="section-note">—</div>
+        </div>
+        <div class="chart-box" id="chartBox"></div>
+        <div class="legend">
+          <span><span class="dot" style="background:#3aa0ff"></span>Новые /start</span>
+          <span><span class="dot" style="background:#38d39f"></span>Подключили бота</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <div class="section-title">Партнёры и источники (ref)</div>
+          <div class="section-note">За всё время · 3 грн + 15%</div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Источник</th>
+                <th class="num">/start</th>
+                <th class="num">Подкл.</th>
+                <th class="num">Оплаты</th>
+                <th class="num">Stars</th>
+                <th class="num">К выплате</th>
+              </tr>
+            </thead>
+            <tbody id="refTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <div class="section-title">Последние оплаты</div>
+          <div id="payMeta" class="section-note">—</div>
+        </div>
+        <div id="recentPayments"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor('#080f18');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#080f18');
+    }
+
+    let currentPeriod = '30d';
+    const stateBox = document.getElementById('stateBox');
+    const app = document.getElementById('app');
+
+    function fmtTime(unixSec) {
+      if (!unixSec) return '—';
+      const d = new Date(unixSec * 1000);
+      return d.toLocaleString('ru-RU', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function renderFunnel(funnel) {
+      const colors = ['#3aa0ff', '#38d39f', '#64d2ff', '#f5b942', '#9b87f5'];
+      const el = document.getElementById('funnelList');
+      el.innerHTML = funnel.map((step, idx) => `
+        <div class="funnel-row">
+          <div class="funnel-top">
+            <span>${escapeHtml(step.label)}</span>
+            <span><b>${step.count}</b> <span style="color:#8ea4bc">(${step.pct}%)</span></span>
+          </div>
+          <div class="funnel-track">
+            <div class="funnel-fill" style="width:${Math.max(step.count ? 4 : 0, Math.min(100, step.pct))}%;background:${colors[idx % colors.length]}"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderChart(series) {
+      const box = document.getElementById('chartBox');
+      if (!series.length) {
+        box.innerHTML = '<div class="subtitle">Пока нет данных</div>';
+        return;
+      }
+      const maxVal = Math.max(1, ...series.map((s) => Math.max(s.starts, s.connected)));
+      const barGroupW = 34;
+      const w = Math.max(320, series.length * barGroupW + 24);
+      const h = 150;
+      const chartH = 112;
+      const baseY = 124;
+
+      const bars = series.map((s, i) => {
+        const x = 14 + i * barGroupW;
+        const hStart = Math.round((s.starts / maxVal) * chartH);
+        const hConn = Math.round((s.connected / maxVal) * chartH);
+        return `
+          <g>
+            <rect x="${x}" y="${baseY - hStart}" width="11" height="${Math.max(s.starts ? 2 : 0, hStart)}" rx="3" fill="#3aa0ff" opacity="0.9"></rect>
+            <rect x="${x + 13}" y="${baseY - hConn}" width="11" height="${Math.max(s.connected ? 2 : 0, hConn)}" rx="3" fill="#38d39f" opacity="0.95"></rect>
+            <text x="${x + 12}" y="${h - 8}" text-anchor="middle" fill="#8ea4bc" font-size="9">${escapeHtml(s.label)}</text>
+            ${s.starts > 0 ? `<text x="${x + 5.5}" y="${Math.max(10, baseY - hStart - 3)}" text-anchor="middle" fill="#cfe6ff" font-size="8.5">${s.starts}</text>` : ''}
+          </g>
+        `;
+      }).join('');
+
+      box.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" style="min-width:${w}px;display:block">
+          <line x1="8" y1="${baseY}" x2="${w - 8}" y2="${baseY}" stroke="rgba(255,255,255,0.09)" stroke-width="1"></line>
+          ${bars}
+        </svg>
+      `;
+    }
+
+    function renderReferrers(referrers) {
+      const tbody = document.getElementById('refTableBody');
+      if (!referrers.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#8ea4bc;text-align:center">Пока нет пользователей</td></tr>';
+        return;
+      }
+      tbody.innerHTML = referrers.map((r) => {
+        const payout = r.isPartner
+          ? `${r.startsUah} грн${r.revshareUsd > 0 ? ` + $${r.revshareUsd.toFixed(2)}` : ''}`
+          : '—';
+        return `
+          <tr>
+            <td>${r.isPartner ? `<span class="badge">${escapeHtml(r.label)}</span>` : `<span style="color:#8ea4bc">${escapeHtml(r.label)}</span>`}</td>
+            <td class="num">${r.starts}</td>
+            <td class="num">${r.connected} <span style="color:#8ea4bc">(${r.connectRate}%)</span></td>
+            <td class="num">${r.payments}</td>
+            <td class="num">${r.stars} ⭐</td>
+            <td class="num">${escapeHtml(payout)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderPayments(list) {
+      const el = document.getElementById('recentPayments');
+      if (!list.length) {
+        el.innerHTML = '<div class="subtitle">Оплат пока нет — первые обычно приходят после 7-дневного триала.</div>';
+        return;
+      }
+      el.innerHTML = list.map((p) => {
+        const planLabel = p.planId === 'pro_6m' ? 'Pro · 6 мес' : 'Pro · 1 мес';
+        return `
+          <div class="pay-row">
+            <div>
+              <div><b>${escapeHtml(planLabel)}</b> · <code>${p.userId}</code></div>
+              <div class="pay-meta">${escapeHtml(fmtTime(p.paidAt))}</div>
+            </div>
+            <div class="amber"><b>${p.starsAmount} ⭐</b></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function render(data) {
+      const k = data.kpi;
+      document.getElementById('updatedAt').textContent = `Обновлено: ${fmtTime(data.generatedAt)}`;
+
+      document.getElementById('kpiUsers').textContent = k.totalUsers;
+      document.getElementById('kpiUsersSub').textContent = `новых за период: +${k.newUsers} · истёк триал: ${k.expiredUsers}`;
+
+      document.getElementById('kpiConn').textContent = k.activeConnected;
+      document.getElementById('kpiConnSub').textContent =
+        `активны сейчас (${k.activeConnectRate}%) · подключались: ${k.everConnected} · откл.: ${k.disconnectedUsers}`;
+
+      document.getElementById('kpiConv').textContent = `${k.trialToPaidRate}%`;
+      document.getElementById('kpiConvSub').textContent =
+        `Pro сейчас: ${k.activePro} (триал: ${k.trialActivePro}, плат.: ${k.paidActivePro})`;
+
+      document.getElementById('kpiStars').textContent = `${k.totalStars} ⭐`;
+      document.getElementById('kpiStarsSub').textContent =
+        `Fragment: $${k.fragmentUsd.toFixed(2)} · Ads: $${k.adsUsd.toFixed(2)}`;
+
+      document.getElementById('funnelMeta').textContent =
+        `в базе: ${k.totalMessages} сообщ. · ${k.deletedMessages} удал. · ${k.editedMessages} прав.`;
+      document.getElementById('chartMeta').textContent =
+        `последние ${data.dailySeries.length} дн.`;
+      document.getElementById('payMeta').textContent =
+        `за период: ${k.paymentCount} (1м: ${k.plan1mCount}, 6м: ${k.plan6mCount})`;
+
+      renderFunnel(data.funnel);
+      renderChart(data.dailySeries);
+      renderReferrers(data.referrers);
+      renderPayments(data.recentPayments);
+    }
+
+    async function loadDashboard() {
+      const initData = tg?.initData || '';
+      if (!initData) {
+        stateBox.innerHTML = '<h2>Открой через Telegram</h2><div>Эта панель работает только внутри бота @popalsya_tg_bot через команду /admin.</div>';
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/getAdminDashboard', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Telegram-Init-Data': initData,
+          },
+          body: JSON.stringify({ period: currentPeriod }),
+        });
+
+        if (res.status === 403) {
+          stateBox.innerHTML = '<h2>Нет доступа</h2><div>Панель доступна только владельцу бота.</div>';
+          return;
+        }
+        const data = await res.json();
+        if (!res.ok || !data?.ok) {
+          stateBox.innerHTML = `<h2>Ошибка загрузки</h2><div>${escapeHtml(data?.error || 'Не удалось получить статистику')}</div>`;
+          return;
+        }
+
+        stateBox.classList.add('hidden');
+        app.classList.remove('hidden');
+        render(data);
+      } catch (err) {
+        stateBox.innerHTML = `<h2>Ошибка сети</h2><div>${escapeHtml(err?.message || 'Проверь соединение')}</div>`;
+      }
+    }
+
+    document.querySelectorAll('.period-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.period-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentPeriod = btn.dataset.period;
+        loadDashboard();
+      });
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', loadDashboard);
+    loadDashboard();
+  </script>
+</body>
+</html>

@@ -26,6 +26,7 @@ if (!BOT_TOKEN) {
 
 const PORT = Number(process.env.PORT || 3000);
 const HTML_PATH = path.join(ROOT, 'miniapp', 'index.html');
+const ADMIN_HTML_PATH = path.join(ROOT, 'miniapp', 'admin.html');
 
 const ENDPOINTS = {
   getArchive: () => import('../tgcloud/endpoints/getArchive.js'),
@@ -33,6 +34,7 @@ const ENDPOINTS = {
   getStats: () => import('../tgcloud/endpoints/getStats.js'),
   toggleSetting: () => import('../tgcloud/endpoints/toggleSetting.js'),
   createProInvoice: () => import('../tgcloud/endpoints/createProInvoice.js'),
+  getAdminDashboard: () => import('../tgcloud/endpoints/getAdminDashboard.js'),
 };
 
 function verifyInitData(rawInitData) {
@@ -117,6 +119,18 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html')) {
     const html = fs.readFileSync(HTML_PATH, 'utf8');
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+      'Pragma': 'no-cache',
+      'Expires': '0',
+    });
+    res.end(html);
+    return;
+  }
+
+  if (req.method === 'GET' && (pathname === '/admin' || pathname === '/admin.html')) {
+    const html = fs.readFileSync(ADMIN_HTML_PATH, 'utf8');
     res.writeHead(200, {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
@@ -410,7 +424,8 @@ const server = http.createServer(async (req, res) => {
       const { initData: _ignore, ...endpointPayload } = payload || {};
       const mod = await ENDPOINTS[name]();
       const result = await mod.default(endpointPayload, { initData: { user: tgUser } });
-      return sendJson(res, 200, result);
+      const httpStatus = Number.isInteger(result?.status) ? result.status : 200;
+      return sendJson(res, httpStatus, result);
     } catch (err) {
       console.error(`API ${name} error:`, err?.message || err);
       return sendJson(res, 500, { ok: false, error: String(err?.message || 'Internal error') });

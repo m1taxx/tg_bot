@@ -8,19 +8,21 @@ export function isAdmin(userId) {
 
 export function buildAdminKeyboard(activePeriod = 'all') {
   const mark = (key, label) => (activePeriod === key ? `• ${label}` : label);
-  return {
-    inline_keyboard: [
-      [
-        { text: mark('24h', '24 ч'), callback_data: 'adm:24h' },
-        { text: mark('7d', '7 д'), callback_data: 'adm:7d' },
-        { text: mark('30d', '30 д'), callback_data: 'adm:30d' },
-        { text: mark('all', 'Всё'), callback_data: 'adm:all' },
-      ],
-      [
-        { text: '🔄 Обновить', callback_data: `adm:${activePeriod}` },
-      ],
-    ],
-  };
+  const rows = [];
+  if (BOT_CONFIG.miniAppUrl) {
+    const dashboardUrl = `${BOT_CONFIG.miniAppUrl.replace(/\/$/, '')}/admin`;
+    rows.push([{ text: '📊 Открыть дашборд', web_app: { url: dashboardUrl } }]);
+  }
+  rows.push([
+    { text: mark('24h', '24 ч'), callback_data: 'adm:24h' },
+    { text: mark('7d', '7 д'), callback_data: 'adm:7d' },
+    { text: mark('30d', '30 д'), callback_data: 'adm:30d' },
+    { text: mark('all', 'Всё'), callback_data: 'adm:all' },
+  ]);
+  rows.push([
+    { text: '🔄 Обновить', callback_data: `adm:${activePeriod}` },
+  ]);
+  return { inline_keyboard: rows };
 }
 
 function pct(part, total) {
