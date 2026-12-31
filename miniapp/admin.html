@@ -3,270 +3,476 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Попался! — Аналитика</title>
+  <title>Попался! · Статистика</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
-      --bg: #080f18;
-      --bg-card: #101c2b;
-      --bg-card-2: #162638;
-      --border: rgba(255, 255, 255, 0.07);
-      --text: #eef4fb;
-      --muted: #8ea4bc;
-      --accent: #3aa0ff;
-      --accent-soft: rgba(58, 160, 255, 0.16);
-      --green: #38d39f;
-      --amber: #f5b942;
-      --red: #ff6b6b;
-      --purple: #9b87f5;
+      --bg-top: #071630;
+      --bg-mid: #040d1f;
+      --bg-bot: #020814;
+      --card-a: rgba(16, 33, 59, 0.9);
+      --card-b: rgba(8, 20, 39, 0.94);
+      --border: rgba(88, 166, 255, 0.22);
+      --border-soft: rgba(255, 255, 255, 0.08);
+      --text: #f3f7ff;
+      --muted: #8ea6c6;
+      --blue: #22a7ff;
+      --blue-glow: rgba(34, 167, 255, 0.45);
+      --mint: #2ce39f;
+      --mint-glow: rgba(44, 227, 159, 0.35);
+      --amber: #f9c846;
+      --green-bg: rgba(44, 227, 159, 0.16);
     }
 
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0;
       padding: 0;
-      background: var(--bg);
+      min-height: 100%;
+      background:
+        radial-gradient(120% 55% at 50% 0%, rgba(19, 68, 140, 0.48) 0%, rgba(6, 20, 44, 0) 68%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 45%, var(--bg-bot) 100%);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
 
     .wrap {
-      max-width: 960px;
+      max-width: 720px;
       margin: 0 auto;
-      padding: 14px 14px 36px;
+      padding: 12px 12px 32px;
     }
 
+    /* Header */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
+      padding: 2px 2px 12px;
     }
     .title {
-      font-size: 18px;
+      font-size: 19px;
       font-weight: 700;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
     }
-    .subtitle {
-      font-size: 12px;
+    .updated {
+      font-size: 11px;
       color: var(--muted);
       margin-top: 2px;
     }
-
-    .icon-btn {
-      background: var(--bg-card-2);
+    .refresh-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
       border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 8px 11px;
-      font-size: 13px;
-      font-weight: 600;
+      background: rgba(17, 38, 68, 0.72);
+      color: #d9ebff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.15s ease;
     }
-    .icon-btn:active { opacity: 0.75; }
+    .refresh-btn:active { opacity: 0.7; transform: scale(0.94); }
+    .refresh-btn.spinning svg { animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
+    /* Period Segmented Control */
     .periods {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      margin-bottom: 14px;
-      background: var(--bg-card);
+      align-items: center;
+      background: rgba(10, 23, 44, 0.82);
       border: 1px solid var(--border);
-      padding: 4px;
-      border-radius: 12px;
+      border-radius: 999px;
+      padding: 3px;
+      margin-bottom: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
     .period-btn {
+      position: relative;
       border: none;
       background: transparent;
-      color: var(--muted);
-      padding: 8px 6px;
-      border-radius: 9px;
-      font-size: 13px;
+      color: #b7c9e2;
+      font-size: 13.5px;
       font-weight: 600;
+      padding: 8px 4px;
+      border-radius: 999px;
       cursor: pointer;
+      transition: color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+    }
+    .period-btn + .period-btn::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 24%;
+      height: 52%;
+      width: 1px;
+      background: rgba(155, 195, 255, 0.22);
+    }
+    .period-btn.active::before,
+    .period-btn.active + .period-btn::before {
+      display: none;
     }
     .period-btn.active {
-      background: var(--accent);
-      color: #061322;
+      background: linear-gradient(180deg, #35bcff 0%, #1493f5 100%);
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(34, 167, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
     }
 
+    /* Cards */
+    .card {
+      background: linear-gradient(180deg, var(--card-a) 0%, var(--card-b) 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 15px;
+      margin-bottom: 12px;
+      box-shadow:
+        0 10px 28px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(160, 210, 255, 0.1);
+    }
+
+    /* Top KPI Hero Row */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 10px;
-      margin-bottom: 14px;
-    }
-    @media (min-width: 720px) {
-      .kpi-grid { grid-template-columns: repeat(4, 1fr); }
-    }
-
-    .card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 13px 14px;
       margin-bottom: 12px;
     }
-    .kpi-grid .card { margin-bottom: 0; }
-
+    .kpi-card {
+      position: relative;
+      overflow: hidden;
+      padding: 13px 13px 12px;
+      margin-bottom: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 126px;
+    }
+    .kpi-card::after {
+      content: '';
+      position: absolute;
+      right: -20px;
+      top: 50%;
+      width: 110px;
+      height: 110px;
+      transform: translateY(-50%);
+      border-radius: 50%;
+      pointer-events: none;
+      opacity: 0.28;
+    }
+    .kpi-card.blue-glow::after {
+      background: radial-gradient(circle, #22a7ff 0%, transparent 70%);
+    }
+    .kpi-card.gold-glow::after {
+      background: radial-gradient(circle, #f7c948 0%, transparent 70%);
+    }
+    .kpi-top {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .kpi-info {
+      min-width: 0;
+    }
     .kpi-label {
-      font-size: 11px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      margin-bottom: 6px;
+      font-size: 13px;
+      color: #a9bfd9;
+      font-weight: 500;
+      margin-bottom: 4px;
+      white-space: nowrap;
     }
     .kpi-val {
-      font-size: 24px;
+      font-size: 29px;
       font-weight: 700;
-      line-height: 1.1;
-      letter-spacing: -0.02em;
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 7px;
+    }
+    .kpi-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: var(--green-bg);
+      color: var(--mint);
+      border: 1px solid rgba(44, 227, 159, 0.25);
+      border-radius: 7px;
+      padding: 2px 7px;
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-pill.neutral {
+      background: rgba(142, 166, 198, 0.14);
+      color: #b7c9e2;
+      border-color: rgba(142, 166, 198, 0.2);
     }
     .kpi-sub {
+      position: relative;
+      z-index: 1;
+      font-size: 12px;
+      color: #8fa9c9;
+      margin-top: 8px;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kpi-art {
+      flex-shrink: 0;
+      width: 58px;
+      height: 58px;
+      filter: drop-shadow(0 0 12px rgba(34, 167, 255, 0.45));
+    }
+    .kpi-art.gold {
+      filter: drop-shadow(0 0 14px rgba(249, 200, 70, 0.55));
+    }
+
+    /* Section Header */
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .sec-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sec-title {
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .info-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid rgba(155, 195, 255, 0.45);
+      color: #a9c5e8;
+      font-size: 10px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: help;
+    }
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 11.5px;
+      color: #c2d4eb;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .dot.blue { background: var(--blue); box-shadow: 0 0 8px var(--blue); }
+    .dot.mint { background: var(--mint); box-shadow: 0 0 8px var(--mint); }
+
+    /* Area Chart */
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      user-select: none;
+      touch-action: pan-y;
+    }
+    .chart-tooltip {
+      position: absolute;
+      top: 4px;
+      transform: translateX(-50%);
+      background: rgba(14, 29, 52, 0.94);
+      border: 1px solid rgba(94, 174, 255, 0.38);
+      border-radius: 9px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #f3f7ff;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      transition: left 0.12s ease;
+    }
+    .mini-stats-strip {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
       font-size: 11.5px;
       color: var(--muted);
-      margin-top: 6px;
-      line-height: 1.35;
+      flex-wrap: wrap;
     }
-    .accent { color: var(--accent); }
-    .green { color: var(--green); }
-    .amber { color: var(--amber); }
-    .red { color: var(--red); }
+    .mini-stats-strip b { color: #e2eeff; font-weight: 600; }
 
-    .section-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
+    /* Funnel */
+    .funnel-row {
+      display: grid;
+      grid-template-columns: 126px 1fr 84px;
+      align-items: center;
+      gap: 10px;
       margin-bottom: 10px;
     }
-    .section-title {
-      font-size: 14px;
-      font-weight: 700;
-    }
-    .section-note {
-      font-size: 11.5px;
-      color: var(--muted);
-    }
-
-    .funnel-row {
-      margin-bottom: 9px;
-    }
     .funnel-row:last-child { margin-bottom: 0; }
-    .funnel-top {
-      display: flex;
-      justify-content: space-between;
-      font-size: 12.5px;
-      margin-bottom: 4px;
+    .funnel-name {
+      font-size: 13px;
+      color: #dce9f9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .funnel-track {
-      height: 8px;
-      background: rgba(255, 255, 255, 0.06);
-      border-radius: 99px;
+      height: 14px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.065);
       overflow: hidden;
     }
     .funnel-fill {
       height: 100%;
-      border-radius: 99px;
-      transition: width 0.25s ease;
+      border-radius: 5px;
+      transition: width 0.35s ease;
     }
+    .funnel-nums {
+      text-align: right;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .funnel-nums b { color: #f5f9ff; font-weight: 600; }
+    .funnel-nums span { color: var(--muted); font-size: 11.5px; }
 
-    .chart-box {
-      width: 100%;
-      overflow-x: auto;
+    /* Partners */
+    .ref-head, .ref-row {
+      display: grid;
+      grid-template-columns: 1fr 66px 70px;
+      align-items: center;
+      gap: 8px;
     }
-    .legend {
-      display: flex;
-      gap: 14px;
+    .ref-head {
       font-size: 11.5px;
       color: var(--muted);
-      margin-top: 8px;
+      padding: 0 2px 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     }
-    .dot {
-      display: inline-block;
-      width: 8px;
-      height: 8px;
+    .ref-head .r { text-align: right; }
+    .ref-row {
+      padding: 10px 2px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+      font-size: 13.5px;
+    }
+    .ref-row:last-child { border-bottom: none; }
+    .ref-name-cell {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .ref-ava {
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
-      margin-right: 5px;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       font-size: 12.5px;
-      min-width: 520px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
     }
-    th {
-      text-align: left;
+    .ref-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+    .ref-sub {
+      font-size: 11px;
       color: var(--muted);
+      margin-top: 1px;
+    }
+    .ref-num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+    }
+    .ref-conv {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
       font-weight: 600;
-      font-size: 11px;
-      padding: 6px 8px;
-      border-bottom: 1px solid var(--border);
-      white-space: nowrap;
+      color: #dce9f9;
     }
-    td {
-      padding: 9px 8px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-      white-space: nowrap;
-    }
-    tr:last-child td { border-bottom: none; }
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .badge {
-      display: inline-block;
-      font-size: 11px;
-      padding: 2px 7px;
-      border-radius: 99px;
-      background: var(--accent-soft);
-      color: var(--accent);
+    .expand-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 10px 8px 4px;
+      border: none;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      background: transparent;
+      color: #36b3ff;
+      font-size: 13.5px;
       font-weight: 600;
+      cursor: pointer;
     }
+    .expand-btn:active { opacity: 0.7; }
 
+    /* Recent Payments */
     .pay-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 8px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      padding: 9px 2px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.055);
       font-size: 13px;
     }
     .pay-row:last-child { border-bottom: none; }
-    .pay-meta { font-size: 11.5px; color: var(--muted); }
+    .pay-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .pay-amt { color: var(--amber); font-weight: 700; font-variant-numeric: tabular-nums; }
 
+    /* States */
     .state {
       text-align: center;
-      padding: 48px 20px;
+      padding: 58px 20px;
       color: var(--muted);
       font-size: 14px;
       line-height: 1.5;
     }
-    .state h2 {
-      color: var(--text);
-      margin: 0 0 8px;
-      font-size: 18px;
-    }
+    .state h2 { color: var(--text); margin: 0 0 8px; font-size: 19px; }
     .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div id="stateBox" class="state">
-      <h2>Загрузка аналитики…</h2>
+      <h2>Загрузка статистики…</h2>
       <div>Проверяем доступ через Telegram.</div>
     </div>
 
     <div id="app" class="hidden">
       <div class="topbar">
         <div>
-          <div class="title">Попался! · Аналитика</div>
-          <div id="updatedAt" class="subtitle">—</div>
+          <div class="title">Попался! · Статистика</div>
+          <div id="updatedAt" class="updated">—</div>
         </div>
-        <button id="refreshBtn" class="icon-btn" type="button">↻ Обновить</button>
+        <button id="refreshBtn" class="refresh-btn" type="button" aria-label="Обновить">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>
+          </svg>
+        </button>
       </div>
 
       <div class="periods" role="tablist">
@@ -277,74 +483,102 @@
       </div>
 
       <div class="kpi-grid">
-        <div class="card">
-          <div class="kpi-label">Всего /start</div>
-          <div id="kpiUsers" class="kpi-val">0</div>
-          <div id="kpiUsersSub" class="kpi-sub">—</div>
+        <div class="card kpi-card blue-glow">
+          <div class="kpi-top">
+            <div class="kpi-info">
+              <div class="kpi-label">Всего /start</div>
+              <div id="kpiUsers" class="kpi-val">0</div>
+              <span id="kpiUsersPill" class="kpi-pill">↑ +0</span>
+            </div>
+            <svg class="kpi-art" viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="ug1" x1="10" y1="8" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#60d5ff"/>
+                  <stop offset="1" stop-color="#1479f5"/>
+                </linearGradient>
+              </defs>
+              <circle cx="38" cy="23" r="8" fill="url(#ug1)" fill-opacity="0.28" stroke="url(#ug1)" stroke-width="2.4"/>
+              <path d="M30 48c1.5-8.5 7.5-13 16-13 5.2 0 9.6 2.1 12 6.5" stroke="url(#ug1)" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="24" cy="22" r="9.5" fill="#0d2a52" fill-opacity="0.85" stroke="#5bd4ff" stroke-width="2.6"/>
+              <path d="M8 50c0-9.4 7.2-15.5 16-15.5S40 40.6 40 50" fill="url(#ug1)" fill-opacity="0.34" stroke="#5bd4ff" stroke-width="2.6" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div id="kpiUsersSub" class="kpi-sub">Новые пользователи</div>
         </div>
-        <div class="card">
-          <div class="kpi-label">Подключения</div>
-          <div id="kpiConn" class="kpi-val green">0</div>
-          <div id="kpiConnSub" class="kpi-sub">—</div>
-        </div>
-        <div class="card">
-          <div class="kpi-label">Trial → Paid</div>
-          <div id="kpiConv" class="kpi-val accent">0%</div>
-          <div id="kpiConvSub" class="kpi-sub">—</div>
-        </div>
-        <div class="card">
-          <div class="kpi-label">Выручка Stars</div>
-          <div id="kpiStars" class="kpi-val amber">0 ⭐</div>
-          <div id="kpiStarsSub" class="kpi-sub">—</div>
+
+        <div class="card kpi-card gold-glow">
+          <div class="kpi-top">
+            <div class="kpi-info">
+              <div class="kpi-label">Выручка</div>
+              <div id="kpiStars" class="kpi-val">0</div>
+              <span id="kpiStarsPill" class="kpi-pill neutral">0 оплат</span>
+            </div>
+            <svg class="kpi-art gold" viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="sg1" x1="16" y1="6" x2="48" y2="56" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#fff1a6"/>
+                  <stop offset="0.45" stop-color="#f9c846"/>
+                  <stop offset="1" stop-color="#c97d06"/>
+                </linearGradient>
+              </defs>
+              <path d="M32 7l7.5 15.2 16.8 2.4-12.2 11.9 2.9 16.7L32 45.3 17 53.2l2.9-16.7L7.7 24.6l16.8-2.4L32 7z"
+                    fill="url(#sg1)" stroke="#ffe894" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M32 7l7.5 15.2L32 32V7z" fill="#ffffff" fill-opacity="0.22"/>
+            </svg>
+          </div>
+          <div id="kpiStarsSub" class="kpi-sub">$0.00 вывод · $0.00 Ads</div>
         </div>
       </div>
 
       <div class="card">
-        <div class="section-head">
-          <div class="section-title">Воронка активации</div>
-          <div id="funnelMeta" class="section-note">—</div>
+        <div class="sec-head">
+          <div class="sec-title-wrap">
+            <span class="sec-title">Динамика</span>
+            <span class="info-dot" title="Нажмите или проведите по графику, чтобы увидеть день">i</span>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="dot blue"></span>Запуски (/start)</span>
+            <span class="legend-item"><span class="dot mint"></span>Подключения</span>
+          </div>
+        </div>
+        <div class="chart-wrap" id="chartWrap">
+          <div id="chartTooltip" class="chart-tooltip hidden"></div>
+          <div id="chartSvgHost"></div>
+        </div>
+        <div class="mini-stats-strip">
+          <span>Активны сейчас: <b id="stripActive">0</b></span>
+          <span>Отключались: <b id="stripDisc">0</b></span>
+          <span>Pro сейчас: <b id="stripPro">0</b></span>
+          <span>Trial → Paid: <b id="stripConv">0%</b></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="sec-head">
+          <div class="sec-title">Воронка активации</div>
+          <div id="funnelMeta" class="updated">—</div>
         </div>
         <div id="funnelList"></div>
       </div>
 
       <div class="card">
-        <div class="section-head">
-          <div class="section-title">Динамика по дням</div>
-          <div id="chartMeta" class="section-note">—</div>
+        <div class="sec-head">
+          <div class="sec-title">Партнёры и рефералы</div>
+          <div class="updated">3 грн + 15%</div>
         </div>
-        <div class="chart-box" id="chartBox"></div>
-        <div class="legend">
-          <span><span class="dot" style="background:#3aa0ff"></span>Новые /start</span>
-          <span><span class="dot" style="background:#38d39f"></span>Подключили бота</span>
+        <div class="ref-head">
+          <div>Партнёр</div>
+          <div class="r">Переходы</div>
+          <div class="r">Конверсия</div>
         </div>
+        <div id="refList"></div>
+        <button id="expandRefsBtn" class="expand-btn hidden" type="button"></button>
       </div>
 
       <div class="card">
-        <div class="section-head">
-          <div class="section-title">Партнёры и источники (ref)</div>
-          <div class="section-note">За всё время · 3 грн + 15%</div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Источник</th>
-                <th class="num">/start</th>
-                <th class="num">Подкл.</th>
-                <th class="num">Оплаты</th>
-                <th class="num">Stars</th>
-                <th class="num">К выплате</th>
-              </tr>
-            </thead>
-            <tbody id="refTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="section-head">
-          <div class="section-title">Последние оплаты</div>
-          <div id="payMeta" class="section-note">—</div>
+        <div class="sec-head">
+          <div class="sec-title">Последние оплаты</div>
+          <div id="payMeta" class="updated">—</div>
         </div>
         <div id="recentPayments"></div>
       </div>
@@ -356,24 +590,18 @@
     if (tg) {
       tg.ready();
       tg.expand();
-      if (tg.setHeaderColor) tg.setHeaderColor('#080f18');
-      if (tg.setBackgroundColor) tg.setBackgroundColor('#080f18');
+      if (tg.setHeaderColor) tg.setHeaderColor('#06142b');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#020814');
     }
 
     let currentPeriod = '30d';
+    let lastReferrers = [];
+    let showAllRefs = false;
+    let lastSeries = [];
+
     const stateBox = document.getElementById('stateBox');
     const app = document.getElementById('app');
-
-    function fmtTime(unixSec) {
-      if (!unixSec) return '—';
-      const d = new Date(unixSec * 1000);
-      return d.toLocaleString('ru-RU', {
-        day: '2-digit',
-        month: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    }
+    const refreshBtn = document.getElementById('refreshBtn');
 
     function escapeHtml(s) {
       return String(s ?? '')
@@ -382,95 +610,256 @@
         .replace(/>/g, '&gt;');
     }
 
+    function fmtNum(n) {
+      return Number(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    }
+
+    function fmtTime(unixSec) {
+      if (!unixSec) return '—';
+      return new Date(unixSec * 1000).toLocaleString('ru-RU', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+
+    function fmtShortDate(isoKey) {
+      const months = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+      const [, m, d] = String(isoKey).split('-');
+      return `${Number(d)} ${months[Number(m) - 1] || m}`;
+    }
+
+    function buildSmoothPath(pts) {
+      if (!pts.length) return '';
+      if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
+      let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i += 1) {
+        const p0 = pts[i];
+        const p1 = pts[i + 1];
+        const cx = ((p0.x + p1.x) / 2).toFixed(1);
+        d += ` C ${cx} ${p0.y.toFixed(1)}, ${cx} ${p1.y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+      }
+      return d;
+    }
+
+    function renderChart(series) {
+      lastSeries = series || [];
+      const host = document.getElementById('chartSvgHost');
+      const tip = document.getElementById('chartTooltip');
+      tip.classList.add('hidden');
+
+      if (!lastSeries.length) {
+        host.innerHTML = '<div class="updated" style="padding:20px 0;text-align:center">Пока нет данных</div>';
+        return;
+      }
+
+      const w = 360;
+      const h = 156;
+      const padL = 8;
+      const padR = 8;
+      const padT = 24;
+      const padB = 26;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const baseY = padT + plotH;
+
+      const maxVal = Math.max(1, ...lastSeries.map((s) => Math.max(s.starts, s.connected)));
+      const stepX = lastSeries.length > 1 ? plotW / (lastSeries.length - 1) : plotW;
+
+      const sPts = lastSeries.map((s, i) => ({
+        x: padL + i * stepX,
+        y: baseY - (s.starts / maxVal) * (plotH - 6),
+        raw: s,
+      }));
+      const cPts = lastSeries.map((s, i) => ({
+        x: padL + i * stepX,
+        y: baseY - (s.connected / maxVal) * (plotH - 6),
+        raw: s,
+      }));
+
+      const sLine = buildSmoothPath(sPts);
+      const cLine = buildSmoothPath(cPts);
+      const sArea = `${sLine} L ${sPts[sPts.length - 1].x.toFixed(1)} ${baseY} L ${sPts[0].x.toFixed(1)} ${baseY} Z`;
+      const cArea = `${cLine} L ${cPts[cPts.length - 1].x.toFixed(1)} ${baseY} L ${cPts[0].x.toFixed(1)} ${baseY} Z`;
+
+      const gridY = [padT, padT + plotH * 0.33, padT + plotH * 0.66, baseY];
+      const gridLines = gridY
+        .map((y) => `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="rgba(160,200,255,0.11)" stroke-dasharray="2 3" stroke-width="1"/>`)
+        .join('');
+
+      const labelIndices = [];
+      const stride = Math.max(1, Math.floor((lastSeries.length - 1) / 4));
+      for (let i = 0; i < lastSeries.length; i += stride) labelIndices.push(i);
+      if (labelIndices[labelIndices.length - 1] !== lastSeries.length - 1) {
+        labelIndices.push(lastSeries.length - 1);
+      }
+      const xLabels = labelIndices
+        .map((idx) => {
+          const anchor = idx === 0 ? 'start' : idx === lastSeries.length - 1 ? 'end' : 'middle';
+          return `<text x="${sPts[idx].x.toFixed(1)}" y="${h - 6}" text-anchor="${anchor}" fill="#8ea6c6" font-size="9.5">${escapeHtml(fmtShortDate(lastSeries[idx].date))}</text>`;
+        })
+        .join('');
+
+      // Pick default highlighted index (last point with activity, else last point)
+      let hi = lastSeries.length - 1;
+      for (let i = lastSeries.length - 1; i >= 0; i -= 1) {
+        if (lastSeries[i].starts > 0 || lastSeries[i].connected > 0) {
+          hi = i;
+          break;
+        }
+      }
+
+      host.innerHTML = `
+        <svg id="dynSvg" viewBox="0 0 ${w} ${h}" width="100%" style="display:block;overflow:visible">
+          <defs>
+            <linearGradient id="areaBlue" x1="0" y1="${padT}" x2="0" y2="${baseY}" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#22a7ff" stop-opacity="0.32"/>
+              <stop offset="100%" stop-color="#22a7ff" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="areaMint" x1="0" y1="${padT}" x2="0" y2="${baseY}" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#2ce39f" stop-opacity="0.34"/>
+              <stop offset="100%" stop-color="#2ce39f" stop-opacity="0"/>
+            </linearGradient>
+            <filter id="glowBlue" x="-10%" y="-20%" width="120%" height="140%">
+              <feGaussianBlur stdDeviation="2.5" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <filter id="glowMint" x="-10%" y="-20%" width="120%" height="140%">
+              <feGaussianBlur stdDeviation="2.2" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          ${gridLines}
+          <path d="${sArea}" fill="url(#areaBlue)"/>
+          <path d="${cArea}" fill="url(#areaMint)"/>
+          <path d="${sLine}" fill="none" stroke="#30b8ff" stroke-width="2.2" stroke-linecap="round" filter="url(#glowBlue)"/>
+          <path d="${cLine}" fill="none" stroke="#2ce39f" stroke-width="2.1" stroke-linecap="round" filter="url(#glowMint)"/>
+          <line id="hiLine" x1="0" y1="${padT}" x2="0" y2="${baseY}" stroke="rgba(180,220,255,0.28)" stroke-width="1"/>
+          <circle id="hiBlue" cx="0" cy="0" r="4" fill="#06142b" stroke="#45c4ff" stroke-width="2.2"/>
+          <circle id="hiMint" cx="0" cy="0" r="4" fill="#06142b" stroke="#2ce39f" stroke-width="2.2"/>
+          ${xLabels}
+        </svg>
+      `;
+
+      const hiLine = document.getElementById('hiLine');
+      const hiBlue = document.getElementById('hiBlue');
+      const hiMint = document.getElementById('hiMint');
+      const svg = document.getElementById('dynSvg');
+
+      function setHighlight(idx) {
+        const clamped = Math.max(0, Math.min(lastSeries.length - 1, idx));
+        const sp = sPts[clamped];
+        const cp = cPts[clamped];
+        hiLine.setAttribute('x1', sp.x.toFixed(1));
+        hiLine.setAttribute('x2', sp.x.toFixed(1));
+        hiBlue.setAttribute('cx', sp.x.toFixed(1));
+        hiBlue.setAttribute('cy', sp.y.toFixed(1));
+        hiMint.setAttribute('cx', cp.x.toFixed(1));
+        hiMint.setAttribute('cy', cp.y.toFixed(1));
+
+        tip.textContent = `${fmtShortDate(sp.raw.date)}: ${sp.raw.starts} / ${sp.raw.connected}`;
+        tip.classList.remove('hidden');
+        const pctLeft = Math.max(16, Math.min(84, (sp.x / w) * 100));
+        tip.style.left = `${pctLeft}%`;
+      }
+
+      setHighlight(hi);
+
+      function handlePointer(clientX) {
+        const rect = svg.getBoundingClientRect();
+        if (!rect.width) return;
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const idx = Math.round(ratio * (lastSeries.length - 1));
+        setHighlight(idx);
+      }
+
+      svg.addEventListener('pointerdown', (e) => handlePointer(e.clientX));
+      svg.addEventListener('pointermove', (e) => {
+        if (e.buttons || e.pointerType === 'mouse') handlePointer(e.clientX);
+      });
+    }
+
     function renderFunnel(funnel) {
-      const colors = ['#3aa0ff', '#38d39f', '#64d2ff', '#f5b942', '#9b87f5'];
+      const fills = [
+        'linear-gradient(90deg, #1f9bff, #44c4ff)',
+        'linear-gradient(90deg, #1ca6e8, #2cd0ff)',
+        'linear-gradient(90deg, #1ec997, #3ff2b8)',
+        'linear-gradient(90deg, #27c873, #48e589)',
+        'linear-gradient(90deg, #8b7cff, #b299ff)',
+      ];
       const el = document.getElementById('funnelList');
-      el.innerHTML = funnel.map((step, idx) => `
+      el.innerHTML = funnel.map((step, i) => `
         <div class="funnel-row">
-          <div class="funnel-top">
-            <span>${escapeHtml(step.label)}</span>
-            <span><b>${step.count}</b> <span style="color:#8ea4bc">(${step.pct}%)</span></span>
-          </div>
+          <div class="funnel-name">${escapeHtml(step.label)}</div>
           <div class="funnel-track">
-            <div class="funnel-fill" style="width:${Math.max(step.count ? 4 : 0, Math.min(100, step.pct))}%;background:${colors[idx % colors.length]}"></div>
+            <div class="funnel-fill" style="width:${Math.max(step.count ? 5 : 0, Math.min(100, step.pct))}%;background:${fills[i % fills.length]}"></div>
           </div>
+          <div class="funnel-nums"><b>${fmtNum(step.count)}</b> <span>• ${step.pct}%</span></div>
         </div>
       `).join('');
     }
 
-    function renderChart(series) {
-      const box = document.getElementById('chartBox');
-      if (!series.length) {
-        box.innerHTML = '<div class="subtitle">Пока нет данных</div>';
+    function renderReferrers() {
+      const avaColors = [
+        'linear-gradient(135deg, #269eff, #1060d6)',
+        'linear-gradient(135deg, #1cc6c9, #0f7e9c)',
+        'linear-gradient(135deg, #7478ff, #4c42d9)',
+        'linear-gradient(135deg, #20d494, #0c9166)',
+      ];
+      const listEl = document.getElementById('refList');
+      const expandBtn = document.getElementById('expandRefsBtn');
+
+      if (!lastReferrers.length) {
+        listEl.innerHTML = '<div class="updated" style="padding:12px 0;text-align:center">Пока нет пользователей</div>';
+        expandBtn.classList.add('hidden');
         return;
       }
-      const maxVal = Math.max(1, ...series.map((s) => Math.max(s.starts, s.connected)));
-      const barGroupW = 34;
-      const w = Math.max(320, series.length * barGroupW + 24);
-      const h = 150;
-      const chartH = 112;
-      const baseY = 124;
 
-      const bars = series.map((s, i) => {
-        const x = 14 + i * barGroupW;
-        const hStart = Math.round((s.starts / maxVal) * chartH);
-        const hConn = Math.round((s.connected / maxVal) * chartH);
+      const visible = showAllRefs ? lastReferrers : lastReferrers.slice(0, 4);
+      listEl.innerHTML = visible.map((r, i) => {
+        const ch = r.isPartner ? 'P' : 'O';
+        const sub = showAllRefs
+          ? (r.isPartner
+              ? `подкл: ${r.connected} · оплат: ${r.payments} · ${r.stars} ⭐ · выплата: ${r.startsUah} грн${r.revshareUsd > 0 ? ` + $${r.revshareUsd.toFixed(2)}` : ''}`
+              : `подкл: ${r.connected} · оплат: ${r.payments} · ${r.stars} ⭐`)
+          : (r.isPartner ? `${r.startsUah} грн${r.revshareUsd > 0 ? ` + $${r.revshareUsd.toFixed(2)}` : ''}` : `подкл: ${r.connected}`);
         return `
-          <g>
-            <rect x="${x}" y="${baseY - hStart}" width="11" height="${Math.max(s.starts ? 2 : 0, hStart)}" rx="3" fill="#3aa0ff" opacity="0.9"></rect>
-            <rect x="${x + 13}" y="${baseY - hConn}" width="11" height="${Math.max(s.connected ? 2 : 0, hConn)}" rx="3" fill="#38d39f" opacity="0.95"></rect>
-            <text x="${x + 12}" y="${h - 8}" text-anchor="middle" fill="#8ea4bc" font-size="9">${escapeHtml(s.label)}</text>
-            ${s.starts > 0 ? `<text x="${x + 5.5}" y="${Math.max(10, baseY - hStart - 3)}" text-anchor="middle" fill="#cfe6ff" font-size="8.5">${s.starts}</text>` : ''}
-          </g>
+          <div class="ref-row">
+            <div class="ref-name-cell">
+              <div class="ref-ava" style="background:${avaColors[i % avaColors.length]}">${ch}</div>
+              <div style="min-width:0">
+                <div class="ref-label">${escapeHtml(r.label)}</div>
+                <div class="ref-sub">${escapeHtml(sub)}</div>
+              </div>
+            </div>
+            <div class="ref-num">${fmtNum(r.starts)}</div>
+            <div class="ref-conv">${r.connectRate}%</div>
+          </div>
         `;
       }).join('');
 
-      box.innerHTML = `
-        <svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" style="min-width:${w}px;display:block">
-          <line x1="8" y1="${baseY}" x2="${w - 8}" y2="${baseY}" stroke="rgba(255,255,255,0.09)" stroke-width="1"></line>
-          ${bars}
-        </svg>
-      `;
-    }
-
-    function renderReferrers(referrers) {
-      const tbody = document.getElementById('refTableBody');
-      if (!referrers.length) {
-        tbody.innerHTML = '<tr><td colspan="6" style="color:#8ea4bc;text-align:center">Пока нет пользователей</td></tr>';
-        return;
-      }
-      tbody.innerHTML = referrers.map((r) => {
-        const payout = r.isPartner
-          ? `${r.startsUah} грн${r.revshareUsd > 0 ? ` + $${r.revshareUsd.toFixed(2)}` : ''}`
-          : '—';
-        return `
-          <tr>
-            <td>${r.isPartner ? `<span class="badge">${escapeHtml(r.label)}</span>` : `<span style="color:#8ea4bc">${escapeHtml(r.label)}</span>`}</td>
-            <td class="num">${r.starts}</td>
-            <td class="num">${r.connected} <span style="color:#8ea4bc">(${r.connectRate}%)</span></td>
-            <td class="num">${r.payments}</td>
-            <td class="num">${r.stars} ⭐</td>
-            <td class="num">${escapeHtml(payout)}</td>
-          </tr>
-        `;
-      }).join('');
+      expandBtn.classList.remove('hidden');
+      expandBtn.textContent = showAllRefs
+        ? 'Скрыть детали ↑'
+        : `Показать всех партнёров (${lastReferrers.length}) →`;
     }
 
     function renderPayments(list) {
       const el = document.getElementById('recentPayments');
       if (!list.length) {
-        el.innerHTML = '<div class="subtitle">Оплат пока нет — первые обычно приходят после 7-дневного триала.</div>';
+        el.innerHTML = '<div class="updated" style="padding:8px 0">Оплат пока нет — первые приходят после 7-дневного триала.</div>';
         return;
       }
       el.innerHTML = list.map((p) => {
-        const planLabel = p.planId === 'pro_6m' ? 'Pro · 6 мес' : 'Pro · 1 мес';
+        const plan = p.planId === 'pro_6m' ? 'Pro · 6 мес' : 'Pro · 1 мес';
         return `
           <div class="pay-row">
             <div>
-              <div><b>${escapeHtml(planLabel)}</b> · <code>${p.userId}</code></div>
+              <div><b>${escapeHtml(plan)}</b> · <code>${p.userId}</code></div>
               <div class="pay-meta">${escapeHtml(fmtTime(p.paidAt))}</div>
             </div>
-            <div class="amber"><b>${p.starsAmount} ⭐</b></div>
+            <div class="pay-amt">${fmtNum(p.starsAmount)} ⭐</div>
           </div>
         `;
       }).join('');
@@ -480,41 +869,44 @@
       const k = data.kpi;
       document.getElementById('updatedAt').textContent = `Обновлено: ${fmtTime(data.generatedAt)}`;
 
-      document.getElementById('kpiUsers').textContent = k.totalUsers;
-      document.getElementById('kpiUsersSub').textContent = `новых за период: +${k.newUsers} · истёк триал: ${k.expiredUsers}`;
+      document.getElementById('kpiUsers').textContent = fmtNum(k.totalUsers);
+      const usersPill = document.getElementById('kpiUsersPill');
+      const deltaPct = k.totalUsers > 0 ? Math.round((k.newUsers / k.totalUsers) * 100) : 0;
+      usersPill.textContent = `↑ +${k.newUsers} (${deltaPct}%)`;
+      usersPill.className = k.newUsers > 0 ? 'kpi-pill' : 'kpi-pill neutral';
+      document.getElementById('kpiUsersSub').textContent = `Новые пользователи · истёк триал: ${k.expiredUsers}`;
 
-      document.getElementById('kpiConn').textContent = k.activeConnected;
-      document.getElementById('kpiConnSub').textContent =
-        `активны сейчас (${k.activeConnectRate}%) · подключались: ${k.everConnected} · откл.: ${k.disconnectedUsers}`;
+      document.getElementById('kpiStars').textContent = fmtNum(k.totalStars);
+      const starsPill = document.getElementById('kpiStarsPill');
+      starsPill.textContent = `${k.paymentCount} оплат`;
+      starsPill.className = k.paymentCount > 0 ? 'kpi-pill' : 'kpi-pill neutral';
+      document.getElementById('kpiStarsSub').textContent = `$${k.fragmentUsd.toFixed(2)} вывод · $${k.adsUsd.toFixed(2)} Ads`;
 
-      document.getElementById('kpiConv').textContent = `${k.trialToPaidRate}%`;
-      document.getElementById('kpiConvSub').textContent =
-        `Pro сейчас: ${k.activePro} (триал: ${k.trialActivePro}, плат.: ${k.paidActivePro})`;
-
-      document.getElementById('kpiStars').textContent = `${k.totalStars} ⭐`;
-      document.getElementById('kpiStarsSub').textContent =
-        `Fragment: $${k.fragmentUsd.toFixed(2)} · Ads: $${k.adsUsd.toFixed(2)}`;
+      document.getElementById('stripActive').textContent = `${k.activeConnected} (${k.activeConnectRate}%)`;
+      document.getElementById('stripDisc').textContent = k.disconnectedUsers;
+      document.getElementById('stripPro').textContent = `${k.activePro} (${k.trialActivePro} тр. / ${k.paidActivePro} пл.)`;
+      document.getElementById('stripConv').textContent = `${k.trialToPaidRate}%`;
 
       document.getElementById('funnelMeta').textContent =
-        `в базе: ${k.totalMessages} сообщ. · ${k.deletedMessages} удал. · ${k.editedMessages} прав.`;
-      document.getElementById('chartMeta').textContent =
-        `последние ${data.dailySeries.length} дн.`;
+        `${fmtNum(k.totalMessages)} сообщ. · ${fmtNum(k.deletedMessages)} удал.`;
       document.getElementById('payMeta').textContent =
-        `за период: ${k.paymentCount} (1м: ${k.plan1mCount}, 6м: ${k.plan6mCount})`;
+        `1 мес: ${k.plan1mCount} · 6 мес: ${k.plan6mCount}`;
 
-      renderFunnel(data.funnel);
       renderChart(data.dailySeries);
-      renderReferrers(data.referrers);
-      renderPayments(data.recentPayments);
+      renderFunnel(data.funnel);
+      lastReferrers = data.referrers || [];
+      renderReferrers();
+      renderPayments(data.recentPayments || []);
     }
 
     async function loadDashboard() {
       const initData = tg?.initData || '';
       if (!initData) {
-        stateBox.innerHTML = '<h2>Открой через Telegram</h2><div>Эта панель работает только внутри бота @popalsya_tg_bot через команду /admin.</div>';
+        stateBox.innerHTML = '<h2>Открой через Telegram</h2><div>Эта панель работает только внутри @popalsya_tg_bot через команду /admin.</div>';
         return;
       }
 
+      refreshBtn.classList.add('spinning');
       try {
         const res = await fetch('/api/getAdminDashboard', {
           method: 'POST',
@@ -540,6 +932,8 @@
         render(data);
       } catch (err) {
         stateBox.innerHTML = `<h2>Ошибка сети</h2><div>${escapeHtml(err?.message || 'Проверь соединение')}</div>`;
+      } finally {
+        refreshBtn.classList.remove('spinning');
       }
     }
 
@@ -552,7 +946,12 @@
       });
     });
 
-    document.getElementById('refreshBtn').addEventListener('click', loadDashboard);
+    document.getElementById('expandRefsBtn').addEventListener('click', () => {
+      showAllRefs = !showAllRefs;
+      renderReferrers();
+    });
+
+    refreshBtn.addEventListener('click', loadDashboard);
     loadDashboard();
   </script>
 </body>
