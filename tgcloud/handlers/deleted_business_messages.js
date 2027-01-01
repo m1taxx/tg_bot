@@ -4,7 +4,6 @@ import { messages } from '../schema.js';
 import {
   getUserByBusinessConnectionId,
   getMessageStrict,
-  isVipChat,
   isProActive,
   disableUser,
   isBotBlockedError,
@@ -71,7 +70,7 @@ export default async function (deletedEvent) {
 
   const strings = t(owner.lang);
   const now = Math.floor(Date.now() / 1000);
-  const vip = await isVipChat(owner.userId, chatId);
+  const vip = false;
   const hasPro = isProActive(owner);
   const notifySelf = owner.notifySelfDeleted === 1;
 

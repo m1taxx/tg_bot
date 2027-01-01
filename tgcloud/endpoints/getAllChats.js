@@ -1,6 +1,6 @@
 import { db } from 'sdk';
 import { desc, eq } from 'sdk/db';
-import { messages, vipChats } from '../schema.js';
+import { messages } from '../schema.js';
 import { getUserById, isProActive } from '../lib/db_helpers.js';
 
 /**
@@ -18,22 +18,13 @@ export default async function (input, ctx) {
   const user = await getUserById(userId);
   const hasPro = isProActive(user);
 
-  const [rawRows, vipRows] = await Promise.all([
-    db
-      .select()
-      .from(messages)
-      .where(eq(messages.ownerUserId, userId))
-      .orderBy(desc(messages.timestamp))
-      .limit(1000)
-      .all(),
-    db
-      .select()
-      .from(vipChats)
-      .where(eq(vipChats.ownerUserId, userId))
-      .all(),
-  ]);
-
-  const vipSet = new Set(vipRows.map((v) => String(v.chatId)));
+  const rawRows = await db
+    .select()
+    .from(messages)
+    .where(eq(messages.ownerUserId, userId))
+    .orderBy(desc(messages.timestamp))
+    .limit(1000)
+    .all();
   const chatMap = new Map();
 
   for (const r of rawRows) {
@@ -57,7 +48,7 @@ export default async function (input, ctx) {
         lastText: hasPro ? (r.text || '') : '',
         lastMediaType: r.mediaType || null,
         lastIsOwn: isOwn,
-        isVip: vipSet.has(key),
+        isVip: false,
         locked: !hasPro,
       });
     }

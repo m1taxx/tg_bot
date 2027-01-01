@@ -4,7 +4,6 @@ import { messages } from '../schema.js';
 import {
   getUserByBusinessConnectionId,
   getMessageStrict,
-  isVipChat,
   isProActive,
   disableUser,
   isBotBlockedError,
@@ -128,7 +127,7 @@ export default async function (message) {
     return;
   }
 
-  const vip = await isVipChat(owner.userId, message.chat.id);
+  const vip = false;
   const hasPro = isProActive(owner);
 
   try {

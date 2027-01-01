@@ -30,16 +30,14 @@ const DICT = {
     status_active: '✅ Активно',
     status_disabled: '⛔ Отключено',
     status_not_connected: '⚠️ Ещё не подключено',
-    status_body: (stateText, plan, vipCount, minDiff) =>
+    status_body: (stateText, plan, minDiff) =>
       `${stateText}\n` +
       `• Тариф: <code>${plan}</code>\n` +
-      `• VIP-чаты: <b>${vipCount}</b>\n` +
       `• Анти-опечатки: игнор правок ≤ <b>${minDiff - 1}</b> симв.\n\n` +
       `Команды:\n` +
       `/pro — подписка Pro и рефералы\n` +
       `/settings — тумблеры уведомлений\n` +
       `/stats — статистика удалений\n` +
-      `/vip — управление VIP-радаром\n` +
       `/delete_my_data — удалить все мои данные`,
     connected_ok:
       '✅ <b>Бот успешно подключён!</b>\n\n' +
@@ -215,16 +213,14 @@ const DICT = {
     status_active: '✅ Активно',
     status_disabled: '⛔ Вимкнено',
     status_not_connected: '⚠️ Ще не підключено',
-    status_body: (stateText, plan, vipCount, minDiff) =>
+    status_body: (stateText, plan, minDiff) =>
       `${stateText}\n` +
       `• Тариф: <code>${plan}</code>\n` +
-      `• VIP-чати: <b>${vipCount}</b>\n` +
       `• Анти-опечатки: ігнор правок ≤ <b>${minDiff - 1}</b> симв.\n\n` +
       `Команди:\n` +
       `/pro — підписка Pro та реферали\n` +
       `/settings — тумблери сповіщень\n` +
       `/stats — статистика видалень\n` +
-      `/vip — керування VIP-радаром\n` +
       `/delete_my_data — видалити всі мої дані`,
     connected_ok:
       '✅ <b>Бот успішно підключений!</b>\n\n' +
@@ -400,16 +396,14 @@ const DICT = {
     status_active: '✅ Active',
     status_disabled: '⛔ Disabled',
     status_not_connected: '⚠️ Not connected yet',
-    status_body: (stateText, plan, vipCount, minDiff) =>
+    status_body: (stateText, plan, minDiff) =>
       `${stateText}\n` +
       `• Plan: <code>${plan}</code>\n` +
-      `• VIP chats: <b>${vipCount}</b>\n` +
       `• Typo filter: ignore edits ≤ <b>${minDiff - 1}</b> chars\n\n` +
       `Commands:\n` +
       `/pro — Pro plan & referrals\n` +
       `/settings — notification toggles\n` +
       `/stats — deletion stats\n` +
-      `/vip — manage VIP radar\n` +
       `/delete_my_data — delete all my data`,
     connected_ok:
       '✅ <b>Bot connected!</b>\n\n' +

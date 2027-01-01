@@ -2,9 +2,6 @@ import { api, tasks } from 'sdk';
 import {
   ensureUser,
   getUserById,
-  listVipChats,
-  addVipChat,
-  removeVipChat,
   getDeletionStats,
   grantProDays,
   revokePro,
@@ -205,10 +202,9 @@ export default async function (message) {
   }
 
   if (cmd === '/status') {
-    const vips = await listVipChats(user.userId);
     await api.sendMessage({
       chat_id: message.chat.id,
-      text: buildStatusText(user, vips.length, strings),
+      text: buildStatusText(user, strings),
       parse_mode: 'HTML',
       reply_markup: buildMainKeyboard(strings),
     });
@@ -223,68 +219,6 @@ export default async function (message) {
       text: buildStatsText(stats, days, strings),
       parse_mode: 'HTML',
       reply_markup: buildStatsKeyboard(strings),
-    });
-    return;
-  }
-
-  if (cmd === '/vip') {
-    const sub = (args[0] || '').toLowerCase();
-
-    if (sub === 'add') {
-      const chatId = Number(args[1]);
-      if (!Number.isInteger(chatId) || chatId === 0) {
-        await api.sendMessage({
-          chat_id: message.chat.id,
-          text: strings.vip_bad_id,
-          parse_mode: 'HTML',
-        });
-        return;
-      }
-      const label = args.slice(2).join(' ').trim() || null;
-      await addVipChat(user.userId, chatId, label);
-      await api.sendMessage({
-        chat_id: message.chat.id,
-        text: strings.vip_added(chatId),
-        parse_mode: 'HTML',
-      });
-      return;
-    }
-
-    if (sub === 'del' || sub === 'remove') {
-      const chatId = Number(args[1]);
-      if (!Number.isInteger(chatId) || chatId === 0) {
-        await api.sendMessage({
-          chat_id: message.chat.id,
-          text: strings.vip_bad_id,
-          parse_mode: 'HTML',
-        });
-        return;
-      }
-      await removeVipChat(user.userId, chatId);
-      await api.sendMessage({
-        chat_id: message.chat.id,
-        text: strings.vip_removed(chatId),
-        parse_mode: 'HTML',
-      });
-      return;
-    }
-
-    const vips = await listVipChats(user.userId);
-    if (vips.length === 0) {
-      await api.sendMessage({
-        chat_id: message.chat.id,
-        text: `${strings.vip_list_empty}\n\n${strings.vip_help}`,
-        parse_mode: 'HTML',
-      });
-      return;
-    }
-    const listText = vips
-      .map((v) => `• <code>${v.chatId}</code>${v.label ? ` — ${escapeHtml(v.label)}` : ''}`)
-      .join('\n');
-    await api.sendMessage({
-      chat_id: message.chat.id,
-      text: `${strings.vip_list_title}\n${listText}\n\n${strings.vip_help}`,
-      parse_mode: 'HTML',
     });
     return;
   }

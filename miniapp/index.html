@@ -1893,7 +1893,7 @@
         text: 'Я всё ещё думаю о тебе… забудь, что написала',
         mediaType: null, timestamp: Math.floor(Date.now() / 1000) - 920,
         deletedAt: Math.floor(Date.now() / 1000) - 912, isDeleted: true,
-        editedCount: 0, isVip: true, lifetimeSec: 8
+        editedCount: 0, isVip: false, lifetimeSec: 8
       },
       {
         id: 2, chatId: 8832191, senderName: 'Артём (@artem_dev)',
@@ -1915,7 +1915,7 @@
         text: '',
         mediaType: 'voice', timestamp: Math.floor(Date.now() / 1000) - 10800,
         deletedAt: Math.floor(Date.now() / 1000) - 10762, isDeleted: true,
-        editedCount: 0, isVip: true, lifetimeSec: 38
+        editedCount: 0, isVip: false, lifetimeSec: 38
       }
     ];
 
@@ -2071,7 +2071,6 @@
             <div class="row-body">
               <div class="row-top">
                 <span class="row-title">${esc(item.senderName)}</span>
-                ${item.isVip ? '<span class="vip-pill">VIP</span>' : ''}
               </div>
               <div class="row-sub">${preview}</div>
             </div>
@@ -2828,7 +2827,6 @@
               <div class="all-chat-badges">
                 <span class="all-chat-pill">${Number(c.totalMessages) || 0} сообщ.</span>
                 ${(Number(c.eventCount) || 0) > 0 ? `<span class="all-chat-pill evt">событий: ${Number(c.eventCount)}</span>` : ''}
-                ${c.isVip ? `<span class="all-chat-pill vip">VIP</span>` : ''}
               </div>
             </div>
           </button>

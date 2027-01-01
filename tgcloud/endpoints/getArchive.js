@@ -1,6 +1,6 @@
 import { db } from 'sdk';
 import { and, desc, eq, sql } from 'sdk/db';
-import { messages, vipChats } from '../schema.js';
+import { messages } from '../schema.js';
 import { getUserById, isProActive } from '../lib/db_helpers.js';
 
 /**
@@ -36,22 +36,13 @@ export default async function (input, ctx) {
   // Cap SQL rows to avoid loading huge archives into memory
   const sqlLimit = query || !showSelf ? 300 : limit;
 
-  const [rows, vips] = await Promise.all([
-    db
-      .select()
-      .from(messages)
-      .where(and(...conditions))
-      .orderBy(desc(messages.timestamp))
-      .limit(sqlLimit)
-      .all(),
-    db
-      .select()
-      .from(vipChats)
-      .where(eq(vipChats.ownerUserId, userId))
-      .all(),
-  ]);
-
-  const vipSet = new Set(vips.map((v) => v.chatId));
+  const rows = await db
+    .select()
+    .from(messages)
+    .where(and(...conditions))
+    .orderBy(desc(messages.timestamp))
+    .limit(sqlLimit)
+    .all();
 
   // Always hide the owner's own edits everywhere (even legacy rows).
   // Own deletions appear only when notifySelfDeleted is enabled.
@@ -86,7 +77,7 @@ export default async function (input, ctx) {
       isDeleted: Boolean(r.isDeleted),
       isSavedMedia: Boolean(r.isSavedMedia),
       editedCount: r.editedCount || 0,
-      isVip: vipSet.has(r.chatId),
+      isVip: false,
       isOwn,
       locked: !hasPro,
       lifetimeSec: r.deletedAt && r.deletedAt >= r.timestamp ? r.deletedAt - r.timestamp : null,

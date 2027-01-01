@@ -155,7 +155,7 @@ export function buildStatsKeyboard(strings) {
   };
 }
 
-export function buildStatusText(user, vipCount, strings) {
+export function buildStatusText(user, strings) {
   let stateText = strings.status_not_connected;
   if (user.businessConnectionId) {
     stateText = user.isEnabled ? strings.status_active : strings.status_disabled;
@@ -168,6 +168,6 @@ export function buildStatusText(user, vipCount, strings) {
     : 'free';
   return (
     `${strings.status_title}\n\n` +
-    strings.status_body(stateText, planLabel, vipCount, user.minEditDiffChars || 3)
+    strings.status_body(stateText, planLabel, user.minEditDiffChars || 3)
   );
 }

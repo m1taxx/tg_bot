@@ -4,7 +4,6 @@ import { users } from '../schema.js';
 import {
   ensureUser,
   getUserById,
-  listVipChats,
   getDeletionStats,
   getAdminStats,
   toggleUserSetting,
@@ -105,8 +104,7 @@ export default async function (callbackQuery) {
   }
 
   if (data === 'nav:status') {
-    const vips = await listVipChats(user.userId);
-    await editOrSend(buildStatusText(user, vips.length, strings), buildMainKeyboard(strings));
+    await editOrSend(buildStatusText(user, strings), buildMainKeyboard(strings));
     return;
   }
 

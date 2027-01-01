@@ -1,7 +1,6 @@
 import {
   getDeletionStats,
   getUserById,
-  listVipChats,
   getSubscriptionProgress,
   formatDateShort,
 } from '../lib/db_helpers.js';
@@ -30,10 +29,9 @@ export default async function (input, ctx) {
   }
 
   const days = Number(input?.days) === 30 ? 30 : 7;
-  const [user, stats, vips] = await Promise.all([
+  const [user, stats] = await Promise.all([
     getUserById(userId),
     getDeletionStats(userId, days),
-    listVipChats(userId),
   ]);
 
   const progress = getSubscriptionProgress(user);
@@ -49,7 +47,6 @@ export default async function (input, ctx) {
     hoursLeft: progress.hoursLeft,
     progressPercent: progress.progressPercent,
     isConnected: Boolean(user?.isEnabled && user?.businessConnectionId),
-    vipCount: vips.length,
     days,
     settings: {
       deleted: user ? user.notifyDeleted !== 0 : true,

@@ -1,6 +1,6 @@
 import { db } from 'sdk';
 import { and, desc, eq, sql } from 'sdk/db';
-import { messages, vipChats } from '../schema.js';
+import { messages } from '../schema.js';
 import { getUserById, isProActive } from '../lib/db_helpers.js';
 
 const DISK_MEDIA_TYPES = new Set(['photo', 'voice', 'video_note', 'sticker']);
@@ -56,20 +56,13 @@ export default async function (input, ctx) {
   // Fetch extra rows to compensate for filtering out owner's own edits/deletions
   const batchLimit = includeAll ? Math.min(200, limit + 1) : Math.min(250, limit * 2 + 20);
 
-  const [rawRows, vipRow] = await Promise.all([
-    db
-      .select()
-      .from(messages)
-      .where(and(...conditions))
-      .orderBy(desc(messages.timestamp))
-      .limit(batchLimit)
-      .all(),
-    db
-      .select()
-      .from(vipChats)
-      .where(and(eq(vipChats.ownerUserId, userId), eq(vipChats.chatId, chatId)))
-      .get(),
-  ]);
+  const rawRows = await db
+    .select()
+    .from(messages)
+    .where(and(...conditions))
+    .orderBy(desc(messages.timestamp))
+    .limit(batchLimit)
+    .all();
 
   const visibleRows = rawRows.filter((r) => {
     if (includeAll) return true;
@@ -120,7 +113,7 @@ export default async function (input, ctx) {
       isDeleted,
       isSavedMedia: isSaved,
       editedCount: hideOwnEdit ? 0 : r.editedCount || 0,
-      isVip: Boolean(vipRow),
+      isVip: false,
       isOwn,
       locked: !hasPro,
       lifetimeSec: r.deletedAt && r.deletedAt >= r.timestamp ? r.deletedAt - r.timestamp : null,
@@ -132,6 +125,6 @@ export default async function (input, ctx) {
     hasMore,
     nextCursor,
     locked: !hasPro,
-    isVip: Boolean(vipRow),
+    isVip: false,
   };
 }
