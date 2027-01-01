@@ -96,7 +96,7 @@ export default async function (input, ctx) {
   return {
     items: items.slice(0, limit),
     total: items.length,
-    vipChatIds: Array.from(vipSet),
+    vipChatIds: [],
     locked: !hasPro,
   };
 }
