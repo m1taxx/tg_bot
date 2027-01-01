@@ -29,6 +29,7 @@ const HTML_PATH = path.join(ROOT, 'miniapp', 'index.html');
 const ADMIN_HTML_PATH = path.join(ROOT, 'miniapp', 'admin.html');
 
 const ENDPOINTS = {
+  getAllChats: () => import('../tgcloud/endpoints/getAllChats.js'),
   getArchive: () => import('../tgcloud/endpoints/getArchive.js'),
   getChatHistory: () => import('../tgcloud/endpoints/getChatHistory.js'),
   getStats: () => import('../tgcloud/endpoints/getStats.js'),

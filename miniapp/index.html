@@ -1261,6 +1261,227 @@
     .chat-settings-btn .ico-left { color: #56b0ff; display: grid; place-items: center; }
     .chat-settings-btn .label { flex: 1; text-align: left; }
     .chat-settings-btn .ico-right { color: #56b0ff; display: grid; place-items: center; }
+
+    /* Option 1: Luminous dark Liquid Glass polish & All Chats button */
+    .hero-card {
+      border-color: rgba(120, 198, 255, 0.28);
+      box-shadow:
+        inset 0 1px 0 rgba(190, 228, 255, 0.34),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.05),
+        0 0 28px rgba(47, 150, 255, 0.14),
+        0 14px 36px rgba(0, 0, 0, 0.38);
+    }
+
+    .action-tile.active[data-filter="all"] {
+      border-color: rgba(120, 206, 255, 0.72);
+      box-shadow:
+        inset 0 1px 0 rgba(220, 244, 255, 0.48),
+        0 0 18px rgba(47, 150, 255, 0.32),
+        0 8px 22px rgba(47, 150, 255, 0.24);
+    }
+
+    .all-chats-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      border-radius: 18px;
+      border: 1px solid rgba(110, 192, 255, 0.32);
+      background: linear-gradient(145deg, rgba(28, 46, 68, 0.72) 0%, rgba(14, 24, 38, 0.84) 100%);
+      box-shadow:
+        inset 0 1px 0 rgba(180, 224, 255, 0.24),
+        inset 0 -1px 0 rgba(70, 150, 240, 0.1),
+        0 0 22px rgba(47, 150, 255, 0.14),
+        0 10px 26px rgba(0, 0, 0, 0.34);
+      backdrop-filter: blur(24px) saturate(185%);
+      -webkit-backdrop-filter: blur(24px) saturate(185%);
+      color: #eef5fc;
+      font-family: var(--font);
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .all-chats-btn:active {
+      transform: scale(0.985);
+      border-color: rgba(130, 210, 255, 0.56);
+    }
+    .all-chats-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: #6bc6ff;
+      background: rgba(56, 158, 255, 0.14);
+      border: 1px solid rgba(108, 196, 255, 0.28);
+      box-shadow: inset 0 1px 0 rgba(200, 232, 255, 0.22);
+    }
+    .all-chats-text {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .all-chats-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f0f6fc;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+    }
+    .all-chats-sub {
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #96adc4;
+      line-height: 1.2;
+    }
+    .all-chats-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .all-chats-badge {
+      min-width: 24px;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      background: linear-gradient(135deg, #52b0ff, #2d8cf0);
+      box-shadow: 0 2px 10px rgba(47, 150, 255, 0.42);
+    }
+    .all-chats-chev {
+      color: #7fa2c4;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Dedicated All Chats Overlay */
+    .all-chats-view {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at 20% 0%, #142840 0%, #09131f 52%, #060d16 100%);
+      transform: translateX(100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    .all-chats-view.open {
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+    .all-chats-search-wrap {
+      padding: 10px 14px 8px;
+      background: rgba(13, 24, 38, 0.72);
+      border-bottom: 1px solid rgba(140, 192, 245, 0.1);
+    }
+    .all-chats-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .all-chat-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(130, 190, 245, 0.14);
+      background: linear-gradient(145deg, rgba(22, 36, 54, 0.72), rgba(12, 21, 33, 0.8));
+      box-shadow: inset 0 1px 0 rgba(190, 224, 255, 0.08), 0 6px 18px rgba(0, 0, 0, 0.24);
+      color: #eef5fc;
+      font-family: var(--font);
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.16s ease;
+    }
+    .all-chat-row:active {
+      transform: scale(0.985);
+      border-color: rgba(110, 192, 255, 0.42);
+    }
+    .all-chat-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .all-chat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .all-chat-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #f0f6fc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .all-chat-time {
+      font-size: 11.5px;
+      color: #7c96b0;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .all-chat-preview {
+      font-size: 12.8px;
+      color: #9cb2c8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .all-chat-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+      font-size: 11px;
+      color: #829cb5;
+      font-variant-numeric: tabular-nums;
+    }
+    .all-chat-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 600;
+      background: rgba(79, 174, 255, 0.14);
+      border: 1px solid rgba(110, 192, 255, 0.28);
+      color: #8cd0ff;
+    }
+    .all-chat-pill.evt {
+      background: rgba(255, 98, 98, 0.14);
+      border-color: rgba(255, 118, 118, 0.3);
+      color: #ff9898;
+    }
+    .all-chat-pill.vip {
+      background: rgba(245, 180, 59, 0.16);
+      border-color: rgba(245, 180, 59, 0.34);
+      color: #ffd166;
+    }
   </style>
 </head>
 <body>
@@ -1314,6 +1535,24 @@
         <div class="hero-value" id="heroTotal">14</div>
         <div class="hero-sub" id="heroSub">Среднее время: 18 с · Пик: 21:00–22:00 UTC</div>
       </div>
+
+      <button type="button" class="all-chats-btn" id="openAllChatsBtn">
+        <span class="all-chats-ico">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+          </svg>
+        </span>
+        <span class="all-chats-text">
+          <span class="all-chats-title">Все чаты</span>
+          <span class="all-chats-sub">Полная история</span>
+        </span>
+        <span class="all-chats-right">
+          <span class="all-chats-badge" id="allChatsBadge">0</span>
+          <span class="all-chats-chev">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </span>
+        </span>
+      </button>
 
       <div class="notice" id="demoBanner">
         <div class="notice-icon">
@@ -1570,6 +1809,23 @@
       <div id="modalBody"></div>
       <button class="secondary-btn" id="modalClose">Готово</button>
     </div>
+  </div>
+
+  <!-- Dedicated All Chats View (Option 1) -->
+  <div class="all-chats-view" id="allChatsView" aria-hidden="true">
+    <div class="chat-header">
+      <button class="chat-back" id="allChatsBack" aria-label="Назад">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </button>
+      <div class="chat-header-info">
+        <div class="chat-header-name">Все чаты</div>
+        <div class="chat-header-sub" id="allChatsHeaderSub">Полная история из базы</div>
+      </div>
+    </div>
+    <div class="all-chats-search-wrap">
+      <input type="search" class="chat-search-input" id="allChatsSearchInput" placeholder="Поиск по имени, тексту или ID…" />
+    </div>
+    <div class="all-chats-list" id="allChatsList"></div>
   </div>
 
   <!-- Per-chat Events Timeline View -->
@@ -1998,6 +2254,7 @@
         banner.style.display = 'flex';
         allItems = DEMO_ITEMS;
         renderArchive();
+        loadAllChats(true);
         renderStats(DEMO_STATS);
         const nowSec = Math.floor(Date.now() / 1000);
         renderSubscriptionStatus({
@@ -2042,6 +2299,8 @@
         renderSubscriptionStatus(res);
         renderStats(res.stats);
       });
+
+      loadAllChats(false);
     }
 
     function switchView(viewName) {
@@ -2346,20 +2605,21 @@
       tg?.setBackgroundColor?.('#080f18');
     }
 
-    function openChatHistory(chatId, name, highlightId, senderId) {
+    function openChatHistory(chatId, name, highlightId, senderId, defaultFull = false) {
       chatState.chatId = Number(chatId);
       chatState.name = name || `Chat ${chatId}`;
       chatState.senderId = senderId || null;
       chatState.highlightId = highlightId || null;
       chatState.filter = 'all';
-      chatState.includeAll = false;
+      chatState.includeAll = Boolean(defaultFull);
       chatState.query = '';
 
+      const activeChip = defaultFull ? 'full' : 'all';
       document.getElementById('chatToolbar').classList.remove('open');
       document.getElementById('chatSearchToggle').classList.remove('active');
       document.getElementById('chatFilterToggle').classList.remove('active');
       document.getElementById('chatSearchInput').value = '';
-      document.querySelectorAll('.chat-chip').forEach((c) => c.classList.toggle('active', c.dataset.cfilter === 'all'));
+      document.querySelectorAll('.chat-chip').forEach((c) => c.classList.toggle('active', c.dataset.cfilter === activeChip));
 
       document.getElementById('chatHeaderName').textContent = chatState.name;
       document.getElementById('chatHeaderSub').textContent = 'Загрузка…';
@@ -2423,6 +2683,161 @@
     document.getElementById('chatArchiveSettings').addEventListener('click', () => {
       closeChatView();
       switchView('settings');
+    });
+
+    /* ===== All Chats Overlay (Option 1) ===== */
+    const allChatsState = { items: [], totalChats: 0, query: '', loading: false };
+
+    function updateAllChatsBadge(count) {
+      const badge = document.getElementById('allChatsBadge');
+      if (badge) badge.textContent = String(Math.max(0, Number(count) || 0));
+      const sub = document.getElementById('allChatsHeaderSub');
+      if (sub) {
+        sub.textContent = count > 0
+          ? `${count} ${count === 1 ? 'чат' : (count < 5 ? 'чата' : 'чатов')} в базе`
+          : 'Полная история из базы';
+      }
+    }
+
+    function buildDemoAllChats() {
+      const map = new Map();
+      for (const r of DEMO_ITEMS) {
+        const key = String(r.chatId);
+        const ts = Number(r.timestamp) || 0;
+        if (!map.has(key)) {
+          map.set(key, {
+            chatId: r.chatId,
+            name: r.senderName || `ID ${r.chatId}`,
+            senderId: r.senderId || null,
+            totalMessages: 0,
+            eventCount: 0,
+            lastTimestamp: ts,
+            lastText: r.text || '',
+            lastMediaType: r.mediaType || null,
+            lastIsOwn: false,
+            isVip: false,
+            locked: false,
+          });
+        }
+        const entry = map.get(key);
+        entry.totalMessages += 1;
+        if (r.isDeleted || r.isSavedMedia || (r.editedCount || 0) > 0) entry.eventCount += 1;
+        if (ts > entry.lastTimestamp) {
+          entry.lastTimestamp = ts;
+          entry.lastText = r.text || '';
+          entry.lastMediaType = r.mediaType || null;
+        }
+      }
+      return [...map.values()].sort((a, b) => (b.lastTimestamp || 0) - (a.lastTimestamp || 0));
+    }
+
+    function renderAllChats() {
+      const listEl = document.getElementById('allChatsList');
+      if (!listEl) return;
+      const q = (allChatsState.query || '').trim().toLowerCase();
+      const filtered = q
+        ? allChatsState.items.filter((c) => {
+            const hay = `${c.name || ''} ${c.lastText || ''} ${c.chatId || ''}`.toLowerCase();
+            return hay.includes(q);
+          })
+        : allChatsState.items;
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="chat-empty">${allChatsState.loading ? 'Загрузка…' : 'Чаты не найдены'}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map((c) => {
+        const name = c.name || `ID ${c.chatId}`;
+        const grad = pickAvatarGrad(name);
+        const avatarUid = c.senderId || (Number(c.chatId) > 0 ? c.chatId : null);
+        const avatarImg = (avatarUid && tg && tg.initData)
+          ? `<img src="/api/avatar/${encodeURIComponent(avatarUid)}?initData=${encodeURIComponent(tg.initData)}" alt="" onerror="this.remove()" />`
+          : '';
+        const preview = c.locked
+          ? '🔒 Скрыто — активируй Pro'
+          : (c.lastText
+              ? `${c.lastIsOwn ? 'Вы: ' : ''}${c.lastText}`
+              : (c.lastMediaType ? `${c.lastIsOwn ? 'Вы: ' : ''}${MEDIA_LABEL[c.lastMediaType] || c.lastMediaType}` : '(без текста)'));
+        const timeStr = c.lastTimestamp ? fmtTime(c.lastTimestamp) : '';
+        return `
+          <button type="button" class="all-chat-row" data-chat-id="${esc(c.chatId)}" data-sender-id="${esc(c.senderId || '')}" data-chat-name="${esc(name)}">
+            <div class="row-avatar" style="width:42px;height:42px;font-size:16px;flex-shrink:0;box-shadow:none;background:${grad}">${esc(name.slice(0, 1).toUpperCase())}${avatarImg}</div>
+            <div class="all-chat-body">
+              <div class="all-chat-top">
+                <span class="all-chat-name">${esc(name)}</span>
+                <span class="all-chat-time">${esc(timeStr)}</span>
+              </div>
+              <div class="all-chat-preview">${esc(preview)}</div>
+              <div class="all-chat-badges">
+                <span class="all-chat-pill">${Number(c.totalMessages) || 0} сообщ.</span>
+                ${(Number(c.eventCount) || 0) > 0 ? `<span class="all-chat-pill evt">событий: ${Number(c.eventCount)}</span>` : ''}
+                ${c.isVip ? `<span class="all-chat-pill vip">VIP</span>` : ''}
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.all-chat-row').forEach((row) => {
+        row.addEventListener('click', () => {
+          const cid = row.dataset.chatId;
+          const sid = row.dataset.senderId || null;
+          const cname = row.dataset.chatName || `ID ${cid}`;
+          closeAllChatsView();
+          openChatHistory(cid, cname, null, sid, true);
+        });
+      });
+    }
+
+    function loadAllChats(isDemo) {
+      if (isDemo || !isBackendAvailable) {
+        allChatsState.items = buildDemoAllChats();
+        allChatsState.totalChats = allChatsState.items.length;
+        updateAllChatsBadge(allChatsState.totalChats);
+        renderAllChats();
+        return;
+      }
+      if (allChatsState.loading) return;
+      allChatsState.loading = true;
+      callEndpoint('getAllChats', { limit: 60 }, (err, res) => {
+        allChatsState.loading = false;
+        if (err || !res) {
+          if (!allChatsState.items.length) {
+            const listEl = document.getElementById('allChatsList');
+            if (listEl) listEl.innerHTML = `<div class="chat-empty">Ошибка загрузки: ${esc(err?.message || 'нет ответа')}</div>`;
+          }
+          return;
+        }
+        allChatsState.items = res.chats || [];
+        allChatsState.totalChats = Number(res.totalChats) || allChatsState.items.length;
+        updateAllChatsBadge(allChatsState.totalChats);
+        renderAllChats();
+      });
+    }
+
+    function openAllChatsView() {
+      const view = document.getElementById('allChatsView');
+      if (!view) return;
+      view.classList.add('open');
+      view.setAttribute('aria-hidden', 'false');
+      if (tg?.HapticFeedback?.impactOccurred) tg.HapticFeedback.impactOccurred('light');
+      renderAllChats();
+      loadAllChats(false);
+    }
+
+    function closeAllChatsView() {
+      const view = document.getElementById('allChatsView');
+      if (!view) return;
+      view.classList.remove('open');
+      view.setAttribute('aria-hidden', 'true');
+    }
+
+    document.getElementById('openAllChatsBtn')?.addEventListener('click', openAllChatsView);
+    document.getElementById('allChatsBack')?.addEventListener('click', closeAllChatsView);
+    document.getElementById('allChatsSearchInput')?.addEventListener('input', (e) => {
+      allChatsState.query = e.target.value || '';
+      renderAllChats();
     });
 
     loadData();
