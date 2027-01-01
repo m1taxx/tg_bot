@@ -828,7 +828,7 @@
       padding: 5px;
       border-radius: var(--radius-pill);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       background: rgba(24, 34, 46, 0.58);
       backdrop-filter: blur(36px) saturate(210%);
       -webkit-backdrop-filter: blur(36px) saturate(210%);
@@ -846,7 +846,7 @@
       top: 5px;
       left: 5px;
       bottom: 5px;
-      width: calc((100% - 10px) / 4);
+      width: calc((100% - 10px) / 5);
       border-radius: var(--radius-pill);
       background: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(160, 200, 240, 0.1) 100%);
       border: 1px solid rgba(255, 255, 255, 0.26);
@@ -858,6 +858,79 @@
       transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
       z-index: 0;
       pointer-events: none;
+    }
+
+    /* Dedicated Chats tab list */
+    .chats-card {
+      background: rgba(16, 29, 46, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+    .chat-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .chat-row:last-child { border-bottom: none; }
+    .chat-row:active { background: rgba(255, 255, 255, 0.06); }
+    .chat-row-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .chat-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .chat-row-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: #f2f7ff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-row-time {
+      font-size: 12px;
+      color: #8aa0b8;
+      flex-shrink: 0;
+    }
+    .chat-row-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .chat-row-preview {
+      font-size: 13px;
+      color: #9bb0c7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-row-preview .ev-del { color: #ff6b6b; font-weight: 500; }
+    .chat-row-preview .ev-edit { color: #ffb84d; font-weight: 500; }
+    .chat-row-preview .ev-save { color: #4db8ff; font-weight: 500; }
+    .chat-row-badge {
+      min-width: 22px;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 999px;
+      background: #2f9dff;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
 
     .nav-btn {
@@ -1289,8 +1362,19 @@
       </div>
     </header>
 
+    <!-- VIEW: CHATS (FIRST / DEFAULT TAB) -->
+    <section class="view active" id="view-chats">
+      <div class="search-wrap" style="margin-bottom: 12px;">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input class="search-input" id="chatsSearchInput" type="search" placeholder="Поиск по чатам..." autocomplete="off" />
+      </div>
+      <div class="chats-card" id="chatsList"></div>
+    </section>
+
     <!-- VIEW: ARCHIVE -->
-    <section class="view active" id="view-archive">
+    <section class="view" id="view-archive">
       <div class="hero-card">
         <svg class="hero-spark" viewBox="0 0 220 80" preserveAspectRatio="none" aria-hidden="true">
           <defs>
@@ -1528,7 +1612,13 @@
   <div class="bottom-bar-wrap">
     <nav class="bottom-bar" id="bottomBar">
       <div class="nav-indicator" id="navIndicator" aria-hidden="true"></div>
-      <button class="nav-btn active" data-view="archive" data-idx="0">
+      <button class="nav-btn active" data-view="chats" data-idx="0">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+          <path d="M20 2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3l4 4 4-4h5a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"></path>
+        </svg>
+        <span>Чаты</span>
+      </button>
+      <button class="nav-btn" data-view="archive" data-idx="1">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="3" y="4" width="18" height="5" rx="1.5"></rect>
           <path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"></path>
@@ -1536,7 +1626,7 @@
         </svg>
         <span>Архив</span>
       </button>
-      <button class="nav-btn" data-view="stats" data-idx="1">
+      <button class="nav-btn" data-view="stats" data-idx="2">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="18" y1="20" x2="18" y2="10"></line>
           <line x1="12" y1="20" x2="12" y2="4"></line>
@@ -1544,13 +1634,13 @@
         </svg>
         <span>Стата</span>
       </button>
-      <button class="nav-btn" data-view="pro" data-idx="2">
+      <button class="nav-btn" data-view="pro" data-idx="3">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none">
           <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
         </svg>
         <span>Pro</span>
       </button>
-      <button class="nav-btn" data-view="settings" data-idx="3">
+      <button class="nav-btn" data-view="settings" data-idx="4">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line>
           <line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line>
@@ -1694,6 +1784,7 @@
 
     let currentFilter = 'all';
     let allItems = [];
+    let allChats = [];
     const isTgCloudHost = Boolean(
       window.location && /(?:^|\.)tgcloud\.(?:ai|org)$/i.test(window.location.hostname)
     );
@@ -1865,16 +1956,6 @@
           }
           document.getElementById('modalBackdrop').classList.add('open');
         });
-        const avatarBtn = el.querySelector('.avatar-wrap');
-        if (avatarBtn) {
-          avatarBtn.style.cursor = 'pointer';
-          avatarBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const item = allItems.find((x) => String(x.id) === el.dataset.id);
-            if (!item) return;
-            openChatHistory(item.chatId, item.senderName, item.id, item.senderId);
-          });
-        }
       });
     }
 
@@ -2012,6 +2093,16 @@
         return;
       }
 
+      allChats = [];
+      callEndpoint('getChats', { limit: 60 }, (err, res) => {
+        if (err || !res) {
+          allChats = [];
+        } else {
+          allChats = res.chats || [];
+        }
+        renderChats();
+      });
+
       callEndpoint('getArchive', { filter: 'all', limit: 60 }, (err, res) => {
         if (err || !res) {
           bannerText.textContent = `Ошибка загрузки архива: ${err?.message || 'нет ответа'}`;
@@ -2078,6 +2169,107 @@
     });
 
     document.getElementById('searchInput').addEventListener('input', renderArchive);
+
+    function fmtChatTime(unixSec) {
+      if (!unixSec) return '';
+      const d = new Date(unixSec * 1000);
+      const now = new Date();
+      const sameDay =
+        d.getFullYear() === now.getFullYear() &&
+        d.getMonth() === now.getMonth() &&
+        d.getDate() === now.getDate();
+      if (sameDay) {
+        return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      }
+      return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+    }
+
+    function renderChats() {
+      const list = document.getElementById('chatsList');
+      if (!list) return;
+      const q = (document.getElementById('chatsSearchInput')?.value || '').trim().toLowerCase();
+      const filtered = allChats.filter((c) => {
+        if (!q) return true;
+        return (
+          String(c.name || '').toLowerCase().includes(q) ||
+          String(c.chatId || '').includes(q)
+        );
+      });
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="empty" style="padding: 36px 20px;">${q ? 'Чаты не найдены' : 'Пока нет чатов с удалёнными или изменёнными сообщениями.'}</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered
+        .map((c) => {
+          const initial = (String(c.name || '?').trim()[0] || '?').toUpperCase();
+          const hue = Math.abs(Number(c.chatId) || 0) % 360;
+          const grad = `linear-gradient(135deg, hsl(${hue}, 68%, 54%), hsl(${(hue + 38) % 360}, 66%, 38%))`;
+          const avaImg = c.senderId
+            ? `<img src="/api/avatar/${encodeURIComponent(c.senderId)}" alt="" loading="lazy" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;" />`
+            : '';
+          let preview = '';
+          if (c.locked) {
+            preview = '<span class="ev-del">🔒 Скрыто</span> · нужен Pro';
+          } else {
+            const mediaLabels = {
+              photo: 'Фото',
+              video: 'Видео',
+              voice: 'Голосовое',
+              video_note: 'Кружок',
+              sticker: 'Стикер',
+              animation: 'GIF',
+              document: 'Файл',
+              audio: 'Аудио',
+            };
+            const textPart = c.lastText
+              ? escapeHtml(c.lastText)
+              : c.lastMediaType
+                ? (mediaLabels[c.lastMediaType] || 'Медиа')
+                : 'Сообщение';
+            if (c.lastType === 'deleted') {
+              preview = `<span class="ev-del">Удалено:</span> ${textPart}`;
+            } else if (c.lastType === 'saved') {
+              preview = `<span class="ev-save">Сохранено:</span> ${textPart}`;
+            } else {
+              preview = `<span class="ev-edit">Изменено:</span> ${textPart}`;
+            }
+          }
+          const vipMark = c.isVip ? '🚨 ' : '';
+          return `
+            <div class="chat-row" data-chat-id="${escapeHtml(c.chatId)}" data-chat-name="${escapeHtml(c.name)}" data-sender-id="${escapeHtml(c.senderId || '')}">
+              <div class="avatar-wrap" style="position:relative;flex-shrink:0;width:44px;height:44px;border-radius:50%;overflow:hidden;background:${grad};display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:17px;">
+                <span>${escapeHtml(initial)}</span>
+                ${avaImg}
+              </div>
+              <div class="chat-row-body">
+                <div class="chat-row-top">
+                  <div class="chat-row-name">${vipMark}${escapeHtml(c.name)}</div>
+                  <div class="chat-row-time">${escapeHtml(fmtChatTime(c.lastTimestamp))}</div>
+                </div>
+                <div class="chat-row-bottom">
+                  <div class="chat-row-preview">${preview}</div>
+                  <span class="chat-row-badge">${Number(c.eventCount) || 0}</span>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      list.querySelectorAll('.chat-row').forEach((row) => {
+        row.addEventListener('click', () => {
+          const cid = Number(row.dataset.chatId);
+          const cname = row.dataset.chatName || '';
+          const sid = row.dataset.senderId ? Number(row.dataset.senderId) : null;
+          openChatHistory(cid, cname, null, sid);
+        });
+      });
+    }
+
+    const chatsSearchEl = document.getElementById('chatsSearchInput');
+    if (chatsSearchEl) chatsSearchEl.addEventListener('input', renderChats);
 
     let selectedPlan = 'pro_6m';
     document.querySelectorAll('.plan').forEach((btn) => {
