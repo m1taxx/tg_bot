@@ -19,6 +19,7 @@ export default async function (input, ctx) {
   }
 
   const limit = Math.min(100, Math.max(10, Number(input?.limit) || 50));
+  const includeAll = Boolean(input?.includeAll);
   const beforeTimestamp =
     input?.beforeTimestamp !== undefined && input?.beforeTimestamp !== null
       ? Number(input.beforeTimestamp)
@@ -35,8 +36,12 @@ export default async function (input, ctx) {
   const conditions = [
     eq(messages.ownerUserId, userId),
     eq(messages.chatId, chatId),
-    sql`(${messages.isDeleted} = 1 OR ${messages.editedCount} > 0 OR ${messages.isSavedMedia} = 1)`,
   ];
+  if (!includeAll) {
+    conditions.push(
+      sql`(${messages.isDeleted} = 1 OR ${messages.editedCount} > 0 OR ${messages.isSavedMedia} = 1)`
+    );
+  }
 
   if (Number.isFinite(beforeTimestamp) && beforeTimestamp > 0) {
     if (Number.isFinite(beforeId) && beforeId > 0) {
@@ -49,7 +54,7 @@ export default async function (input, ctx) {
   }
 
   // Fetch extra rows to compensate for filtering out owner's own edits/deletions
-  const batchLimit = Math.min(250, limit * 2 + 20);
+  const batchLimit = includeAll ? Math.min(200, limit + 1) : Math.min(250, limit * 2 + 20);
 
   const [rawRows, vipRow] = await Promise.all([
     db
@@ -67,6 +72,7 @@ export default async function (input, ctx) {
   ]);
 
   const visibleRows = rawRows.filter((r) => {
+    if (includeAll) return true;
     const isOwn =
       r.senderId !== null && r.senderId !== undefined && Number(r.senderId) === Number(userId);
     if (!isOwn) return true;
@@ -90,10 +96,14 @@ export default async function (input, ctx) {
   const items = pageDesc.reverse().map((r) => {
     const isOwn =
       r.senderId !== null && r.senderId !== undefined && Number(r.senderId) === Number(userId);
+    const isDeleted = Boolean(r.isDeleted);
+    const isSaved = Boolean(r.isSavedMedia);
     const hasMedia = Boolean(r.mediaType);
     const canServeMedia = Boolean(
       r.localMediaPath || (r.fileId && DISK_MEDIA_TYPES.has(r.mediaType))
     );
+    // Never expose owner's own edits as edit events even in full-history mode
+    const hideOwnEdit = isOwn && !isDeleted && !isSaved && (r.editedCount || 0) > 0;
     return {
       id: r.id,
       chatId: r.chatId,
@@ -101,15 +111,15 @@ export default async function (input, ctx) {
       senderId: r.senderId,
       senderName: r.senderName || 'User',
       text: hasPro ? r.text || '' : '',
-      previousText: hasPro ? r.previousText || null : null,
+      previousText: hasPro && !hideOwnEdit ? r.previousText || null : null,
       mediaType: r.mediaType,
       hasMedia,
       mediaUrl: hasPro && hasMedia && canServeMedia ? `/api/media/${r.id}` : null,
       timestamp: r.timestamp,
       deletedAt: r.deletedAt,
-      isDeleted: Boolean(r.isDeleted),
-      isSavedMedia: Boolean(r.isSavedMedia),
-      editedCount: r.editedCount || 0,
+      isDeleted,
+      isSavedMedia: isSaved,
+      editedCount: hideOwnEdit ? 0 : r.editedCount || 0,
       isVip: Boolean(vipRow),
       isOwn,
       locked: !hasPro,

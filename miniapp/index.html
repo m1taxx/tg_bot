@@ -1597,6 +1597,7 @@
         <button class="chat-chip" data-cfilter="deleted">Удалённые</button>
         <button class="chat-chip" data-cfilter="edited">Правки</button>
         <button class="chat-chip" data-cfilter="media">Медиа</button>
+        <button class="chat-chip" data-cfilter="full">Вся переписка</button>
       </div>
     </div>
     <div class="chat-scroll" id="chatScroll"></div>
@@ -2317,7 +2318,7 @@
         return;
       }
 
-      const payload = { chatId: chatState.chatId, limit: 50 };
+      const payload = { chatId: chatState.chatId, limit: 50, includeAll: Boolean(chatState.includeAll) };
       if (!reset && chatState.nextCursor) {
         payload.beforeTimestamp = chatState.nextCursor.beforeTimestamp;
         payload.beforeId = chatState.nextCursor.beforeId;
@@ -2351,6 +2352,7 @@
       chatState.senderId = senderId || null;
       chatState.highlightId = highlightId || null;
       chatState.filter = 'all';
+      chatState.includeAll = false;
       chatState.query = '';
 
       document.getElementById('chatToolbar').classList.remove('open');
@@ -2404,9 +2406,17 @@
       chip.addEventListener('click', () => {
         document.querySelectorAll('.chat-chip').forEach((c) => c.classList.remove('active'));
         chip.classList.add('active');
-        chatState.filter = chip.dataset.cfilter || 'all';
+        const nextFilter = chip.dataset.cfilter || 'all';
+        const nextIncludeAll = nextFilter === 'full';
+        const modeChanged = Boolean(chatState.includeAll) !== nextIncludeAll;
+        chatState.filter = nextFilter === 'full' ? 'all' : nextFilter;
+        chatState.includeAll = nextIncludeAll;
         chatState.highlightId = null;
-        renderChatBubbles(false);
+        if (modeChanged) {
+          loadChatPage(true);
+        } else {
+          renderChatBubbles(false);
+        }
       });
     });
 
