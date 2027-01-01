@@ -141,11 +141,12 @@ const DICT = {
     btn_delete_confirm: '🗑 Да, удалить всё',
     btn_cancel: 'Отмена',
     delete_ask:
-      '⚠️ <b>Удалить все твои данные?</b>\n\n' +
-      'Это безвозвратно удалит сохранённую историю сообщений, VIP-чаты и настройки из базы бота.',
+      '⚠️ <b>Очистить всю историю и данные?</b>\n\n' +
+      'Это безвозвратно удалит сохранённую историю сообщений, медиа, VIP-чаты и профили контактов из базы бота.\n\n' +
+      '<i>Активная подписка Pro и подключение бота сохранятся.</i>',
     delete_done:
-      '🗑 <b>Готово.</b> Все твои данные полностью удалены из базы.\n\n' +
-      'Чтобы полностью отключить пересылку событий, также убери бота в разделе <b>Автоматизация чатов</b> (или <b>Telegram Business → Чат-боты</b>).',
+      '🗑 <b>Готово.</b> Вся история сообщений, медиа, VIP-чаты и профили удалены.\n\n' +
+      'Подписка Pro и подключение бота сохранились — бот продолжит работать. Чтобы полностью отключить его, убери бота в разделе <b>Автоматизация чатов</b> (или <b>Telegram Business → Чат-боты</b>).',
     delete_cancelled: 'Удаление отменено.',
     lang_prompt: '🌐 Выбери язык интерфейса:',
     lang_updated: '✅ Язык обновлён: <b>Русский</b>',
@@ -325,11 +326,12 @@ const DICT = {
     btn_delete_confirm: '🗑 Так, видалити все',
     btn_cancel: 'Скасувати',
     delete_ask:
-      '⚠️ <b>Видалити всі твої дані?</b>\n\n' +
-      'Це безповоротно видалить збережену історію повідомлень, VIP-чати та налаштування з бази бота.',
+      '⚠️ <b>Очистити всю історію та дані?</b>\n\n' +
+      'Це безповоротно видалить збережену історію повідомлень, медіа, VIP-чати та профілі контактів із бази бота.\n\n' +
+      '<i>Активна підписка Pro та підключення бота збережуться.</i>',
     delete_done:
-      '🗑 <b>Готово.</b> Усі твої дані повністю видалено з бази.\n\n' +
-      'Щоб повністю вимкнути пересилання подій, також прибери бота в розділі <b>Автоматизація чатів</b> (або <b>Telegram Business → Чат-боти</b>).',
+      '🗑 <b>Готово.</b> Уся історія повідомлень, медіа, VIP-чати та профілі видалені.\n\n' +
+      'Підписка Pro та підключення бота збереглися — бот продовжить працювати. Щоб повністю вимкнути його, прибери бота в розділі <b>Автоматизація чатів</b> (або <b>Telegram Business → Чат-боти</b>).',
     delete_cancelled: 'Видалення скасовано.',
     lang_prompt: '🌐 Обери мову інтерфейсу:',
     lang_updated: '✅ Мову оновлено: <b>Українська</b>',
@@ -509,11 +511,12 @@ const DICT = {
     btn_delete_confirm: '🗑 Yes, delete all',
     btn_cancel: 'Cancel',
     delete_ask:
-      '⚠️ <b>Delete all your data?</b>\n\n' +
-      'This will permanently wipe your saved message history, VIP chats, and settings from the bot database.',
+      '⚠️ <b>Clear all history and data?</b>\n\n' +
+      'This will permanently wipe your saved message history, media, VIP chats, and contact profiles from the bot database.\n\n' +
+      '<i>Your active Pro subscription and bot connection will be preserved.</i>',
     delete_done:
-      '🗑 <b>Done.</b> All your data has been permanently deleted.\n\n' +
-      'To completely stop Telegram from forwarding updates, also remove the bot in <b>Chat Automation</b> (or <b>Telegram Business → Chatbots</b>).',
+      '🗑 <b>Done.</b> Your message history, media, VIP chats, and profiles have been deleted.\n\n' +
+      'Your Pro subscription and bot connection were kept so the bot keeps working. To stop Telegram from forwarding updates, remove the bot in <b>Chat Automation</b> (or <b>Telegram Business → Chatbots</b>).',
     delete_cancelled: 'Deletion cancelled.',
     lang_prompt: '🌐 Choose interface language:',
     lang_updated: '✅ Language updated: <b>English</b>',

@@ -676,20 +676,12 @@ export async function removeVipChat(ownerUserId, chatId) {
 }
 
 export async function deleteAllUserData(userId) {
-  const user = await getUserById(userId);
-  if (user?.trialUsed) {
-    await markTrialClaimed(userId);
-  }
-  if (user?.referralRewarded) {
-    await markReferralUsed(userId);
-  }
   if (typeof api.__deleteUserMedia === 'function') {
     api.__deleteUserMedia(userId);
   }
   await db.delete(messages).where(eq(messages.ownerUserId, userId)).run();
   await db.delete(vipChats).where(eq(vipChats.ownerUserId, userId)).run();
   await db.delete(contactProfiles).where(eq(contactProfiles.ownerUserId, userId)).run();
-  await db.delete(users).where(eq(users.userId, userId)).run();
 }
 
 export async function getDeletionStats(ownerUserId, days = 7) {
