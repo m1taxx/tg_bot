@@ -684,6 +684,34 @@ export async function deleteAllUserData(userId) {
   await db.delete(contactProfiles).where(eq(contactProfiles.ownerUserId, userId)).run();
 }
 
+export async function deleteChatData(ownerUserId, chatId) {
+  const rows = await db
+    .select({ id: messages.id, localMediaPath: messages.localMediaPath })
+    .from(messages)
+    .where(and(eq(messages.ownerUserId, ownerUserId), eq(messages.chatId, chatId)))
+    .all();
+
+  if (typeof api.__deleteMediaFile === 'function') {
+    for (const row of rows || []) {
+      if (row.localMediaPath) {
+        api.__deleteMediaFile(row.localMediaPath);
+      }
+    }
+  }
+
+  await db
+    .delete(messages)
+    .where(and(eq(messages.ownerUserId, ownerUserId), eq(messages.chatId, chatId)))
+    .run();
+
+  await db
+    .delete(contactProfiles)
+    .where(and(eq(contactProfiles.ownerUserId, ownerUserId), eq(contactProfiles.contactUserId, chatId)))
+    .run();
+
+  return { deletedMessages: (rows || []).length };
+}
+
 export async function getDeletionStats(ownerUserId, days = 7) {
   const since = Math.floor(Date.now() / 1000) - days * 86400;
   const rawRows = await db
