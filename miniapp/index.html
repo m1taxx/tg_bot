@@ -1569,10 +1569,30 @@
       50% { transform: scaleY(1.035) translateY(-1px); }
     }
 
-    /* Allow snow caps & cat to sit above card/navbar edges */
-    .hero-card { overflow: visible !important; }
-    .hero-card .hero-spark { border-bottom-right-radius: 22px; overflow: hidden; }
-    .bottom-bar { position: relative; overflow: visible !important; }
+    /* Clean frosted clipping & subtle winter top-rim frost sheen */
+    .hero-card { overflow: hidden; }
+    .hero-spark {
+      right: 0 !important;
+      bottom: 0 !important;
+      width: 52% !important;
+      height: 54px !important;
+      opacity: 0.42 !important;
+    }
+    .hero-value { z-index: 2; }
+    .hero-label { z-index: 2; }
+    .hero-sub { z-index: 2; }
+    body.winter-theme .hero-card {
+      box-shadow:
+        inset 0 2px 0 rgba(220, 244, 255, 0.52),
+        inset 0 -1px 0 rgba(120, 190, 255, 0.08),
+        0 0 28px rgba(68, 158, 255, 0.16),
+        0 14px 36px rgba(0, 0, 0, 0.38);
+    }
+    body.winter-theme .bottom-bar {
+      box-shadow:
+        inset 0 1.5px 0 rgba(220, 244, 255, 0.38),
+        0 14px 34px rgba(0, 0, 0, 0.48);
+    }
     .bottom-bar-wrap .nav-indicator {
       transition: transform 0.36s cubic-bezier(0.34, 1.48, 0.64, 1), width 0.28s ease;
     }
@@ -1633,21 +1653,17 @@
       transform: scale(0.98);
       border-color: rgba(130, 210, 255, 0.55);
     }
-    .ref-ticket::before,
-    .ref-ticket::after {
-      content: '';
-      position: absolute;
-      top: 50%;
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      background: #070e18;
-      transform: translateY(-50%);
-      z-index: 2;
-      box-shadow: inset 0 0 0 1px rgba(110, 192, 255, 0.25);
+    /* Real transparent punched ticket notches via CSS mask */
+    .ref-ticket {
+      -webkit-mask-image:
+        radial-gradient(circle 7px at 0 50%, transparent 0, transparent 7px, #000 7.5px),
+        radial-gradient(circle 7px at 100% 50%, transparent 0, transparent 7px, #000 7.5px);
+      -webkit-mask-composite: source-in;
+      mask-image:
+        radial-gradient(circle 7px at 0 50%, transparent 0, transparent 7px, #000 7.5px),
+        radial-gradient(circle 7px at 100% 50%, transparent 0, transparent 7px, #000 7.5px);
+      mask-composite: intersect;
     }
-    .ref-ticket::before { left: -7px; }
-    .ref-ticket::after { right: -7px; }
     .ref-ticket-ico {
       width: 34px;
       height: 34px;
@@ -1759,17 +1775,7 @@
             <line x1="8" y1="17" x2="11" y2="17"></line>
           </svg>
         </button>
-        <svg class="winter-ornament" width="18" height="28" viewBox="0 0 18 28" fill="none" aria-hidden="true">
-          <line x1="9" y1="0" x2="9" y2="9" stroke="rgba(210,235,255,0.75)" stroke-width="1.2"/>
-          <polygon points="9,8 14,16 9,26 4,16" fill="url(#ornGrad)" stroke="#d9f0ff" stroke-width="0.9"/>
-          <defs>
-            <linearGradient id="ornGrad" x1="4" y1="8" x2="14" y2="26" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#e8f7ff"/>
-              <stop offset="55%" stop-color="#7ec8ff"/>
-              <stop offset="100%" stop-color="#388be0"/>
-            </linearGradient>
-          </defs>
-        </svg>
+
       </div>
       <div class="topbar-right">
         <div class="status-chip" id="statusChip">
@@ -1788,10 +1794,6 @@
     <!-- VIEW: ARCHIVE -->
     <section class="view active" id="view-archive">
       <div class="hero-card">
-        <svg class="hero-snow-cap" viewBox="0 0 320 20" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M12,11 C38,0 74,2 96,10 C112,15 124,14 140,12 C110,13 55,14 12,11 Z" fill="rgba(235,246,255,0.92)"/>
-          <path d="M196,12 C226,3 268,-1 308,11 C272,14 232,14 196,12 Z" fill="rgba(235,246,255,0.92)"/>
-        </svg>
         <svg class="hero-spark" viewBox="0 0 220 80" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="sparkFill" x1="0" y1="0" x2="0" y2="1">
@@ -2056,7 +2058,7 @@
         <div class="row" id="winterThemeRow">
           <div class="row-body">
             <div class="row-title">❄️ Зимнее оформление</div>
-            <div class="row-sub">Снег, иней, подвеска и кот на панели</div>
+            <div class="row-sub">Лёгкий снег, морозные блики и count-up</div>
           </div>
           <div class="switch on" id="winterThemeSwitch"></div>
         </div>
@@ -2080,35 +2082,6 @@
   <!-- Floating Apple iOS 26 Liquid Glass Pill Navigation with sliding thumb -->
   <div class="bottom-bar-wrap">
     <nav class="bottom-bar" id="bottomBar">
-      <svg class="nav-snow-cap" viewBox="0 0 120 16" fill="none" aria-hidden="true">
-        <path d="M4,12 C28,1 74,0 116,12 C84,15 36,15 4,12 Z" fill="rgba(235,246,255,0.92)"/>
-      </svg>
-      <svg class="nav-cat" viewBox="0 0 92 52" fill="none" aria-hidden="true">
-        <!-- Tangerines -->
-        <circle cx="14" cy="40" r="6.5" fill="#ff8f1f" stroke="#c95b00" stroke-width="0.9"/>
-        <circle cx="23" cy="42" r="5.5" fill="#ffa133" stroke="#c95b00" stroke-width="0.8"/>
-        <path d="M14 33c1.5-2 3.5-2 4.5-1" stroke="#3ba55d" stroke-width="1.6" stroke-linecap="round"/>
-        <!-- Body -->
-        <ellipse cx="56" cy="36" rx="22" ry="11" fill="#e58c3c" stroke="#9e5114" stroke-width="1"/>
-        <!-- Tail -->
-        <path d="M76 38c6 1 9 6 6 12" stroke="#d4782b" stroke-width="5" stroke-linecap="round"/>
-        <!-- Head -->
-        <circle cx="48" cy="24" r="11" fill="#eea054" stroke="#9e5114" stroke-width="1"/>
-        <!-- Ears -->
-        <polygon points="39,18 41,8 47,14" fill="#eea054" stroke="#9e5114" stroke-width="1" stroke-linejoin="round"/>
-        <polygon points="57,18 55,8 49,14" fill="#eea054" stroke="#9e5114" stroke-width="1" stroke-linejoin="round"/>
-        <!-- Stripes -->
-        <path d="M48 15v4M44 17l1 3M52 17l-1 3" stroke="#a65718" stroke-width="1.4" stroke-linecap="round"/>
-        <!-- Sleeping eyes & nose -->
-        <path d="M42.5 24c1.2 1.2 2.8 1.2 4 0M49.5 24c1.2 1.2 2.8 1.2 4 0" stroke="#4d2608" stroke-width="1.4" stroke-linecap="round"/>
-        <circle cx="48" cy="27.2" r="1.4" fill="#b85a4b"/>
-        <!-- Scarf -->
-        <path d="M39 32c5 3 13 3 18 0" stroke="#d94848" stroke-width="4.2" stroke-linecap="round"/>
-        <path d="M53 33l3 8" stroke="#3fa35d" stroke-width="3.2" stroke-linecap="round"/>
-        <!-- Paws -->
-        <ellipse cx="44" cy="45" rx="5.5" ry="3.2" fill="#f7dec4" stroke="#9e5114" stroke-width="0.9"/>
-        <ellipse cx="58" cy="45" rx="5.5" ry="3.2" fill="#f7dec4" stroke="#9e5114" stroke-width="0.9"/>
-      </svg>
       <div class="nav-indicator" id="navIndicator" aria-hidden="true"></div>
       <button class="nav-btn active" data-view="archive" data-idx="0">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
