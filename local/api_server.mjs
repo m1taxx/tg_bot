@@ -147,6 +147,29 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true });
   }
 
+  const STATIC_ASSETS = {
+    '/cat_mascot.webp': { file: 'cat_mascot.webp', mime: 'image/webp' },
+    '/snow_drift.webp': { file: 'snow_drift.webp', mime: 'image/webp' },
+  };
+  if (req.method === 'GET' && Object.prototype.hasOwnProperty.call(STATIC_ASSETS, pathname)) {
+    const asset = STATIC_ASSETS[pathname];
+    const assetPath = path.join(ROOT, 'miniapp', asset.file);
+    if (!fs.existsSync(assetPath)) {
+      res.writeHead(404);
+      res.end();
+      return;
+    }
+    const stat = fs.statSync(assetPath);
+    res.writeHead(200, {
+      'Content-Type': asset.mime,
+      'Content-Length': stat.size,
+      'Cache-Control': 'public, max-age=604800',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    fs.createReadStream(assetPath).pipe(res);
+    return;
+  }
+
   if (req.method === 'GET' && pathname.startsWith('/api/media/')) {
     const msgId = Number(pathname.slice('/api/media/'.length));
     if (!Number.isInteger(msgId) || msgId <= 0) {

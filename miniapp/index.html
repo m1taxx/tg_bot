@@ -62,7 +62,7 @@
         radial-gradient(90% 45% at 10% 40%, rgba(28, 70, 120, 0.14), transparent 65%),
         linear-gradient(180deg, #0d1826 0%, #09111c 48%, #060b12 100%);
       background-attachment: fixed;
-      padding: 12px 16px 110px;
+      padding: 12px 16px 136px;
     }
 
     .app {
@@ -838,6 +838,7 @@
         inset 0 -1px 0 rgba(255, 255, 255, 0.08),
         0 18px 44px rgba(0, 0, 0, 0.55);
       isolation: isolate;
+      overflow: visible;
     }
 
     /* Animated sliding Liquid Glass thumb ("тумблер") */
@@ -1525,48 +1526,44 @@
       50% { transform: rotate(5deg); }
     }
 
-    /* Snow caps on hero card and bottom navbar */
-    .hero-snow-cap,
-    .nav-snow-cap,
-    .nav-cat {
+    /* Snow drift and ginger cat mascot on bottom navbar */
+    .nav-snow-img,
+    .nav-cat-img {
       display: none;
       pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
     }
-    body.winter-theme .hero-snow-cap {
+    body.winter-theme .nav-snow-img {
       display: block;
       position: absolute;
-      top: -6px;
-      left: 0;
-      width: 100%;
-      height: 18px;
+      top: -13px;
+      left: 24px;
+      width: calc(100% - 48px);
+      height: 17px;
+      object-fit: fill;
       z-index: 3;
-      filter: drop-shadow(0 2px 6px rgba(180, 220, 255, 0.25));
+      opacity: 0.94;
+      filter: drop-shadow(0 2px 6px rgba(155, 208, 255, 0.25));
     }
-    body.winter-theme .nav-snow-cap {
+    body.winter-theme .nav-cat-img {
       display: block;
       position: absolute;
-      top: -7px;
-      left: 14px;
-      width: 120px;
-      height: 16px;
-      z-index: 3;
-      filter: drop-shadow(0 2px 5px rgba(180, 220, 255, 0.2));
-    }
-    body.winter-theme .nav-cat {
-      display: block;
-      position: absolute;
-      top: -36px;
-      right: 12px;
+      top: -42px;
+      right: 24px;
       width: 78px;
-      height: 44px;
-      z-index: 4;
-      transform-origin: bottom center;
+      height: auto;
+      z-index: 5;
+      transform-origin: 50% 68%;
       animation: catBreathe 4.2s ease-in-out infinite;
-      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.48));
     }
     @keyframes catBreathe {
       0%, 100% { transform: scaleY(1) translateY(0); }
-      50% { transform: scaleY(1.035) translateY(-1px); }
+      50% { transform: scaleY(1.028) translateY(-0.8px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      body.winter-theme .nav-cat-img { animation: none; }
     }
 
     /* Clean frosted clipping & subtle winter top-rim frost sheen */
@@ -2082,6 +2079,8 @@
   <!-- Floating Apple iOS 26 Liquid Glass Pill Navigation with sliding thumb -->
   <div class="bottom-bar-wrap">
     <nav class="bottom-bar" id="bottomBar">
+      <img class="nav-snow-img" src="/snow_drift.webp" alt="" aria-hidden="true" loading="eager" decoding="async" onerror="this.style.display='none'" />
+      <img class="nav-cat-img" src="/cat_mascot.webp" alt="" aria-hidden="true" loading="eager" decoding="async" onerror="this.style.display='none'" />
       <div class="nav-indicator" id="navIndicator" aria-hidden="true"></div>
       <button class="nav-btn active" data-view="archive" data-idx="0">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
